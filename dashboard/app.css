@@ -194,7 +194,7 @@ table.board { width: 100%; border-collapse: collapse; margin-top: var(--step-4);
 .breakdown { margin-top: var(--step-4); }
 .break-row { display: grid; grid-template-columns: 200px 1fr 90px; gap: var(--step-3); align-items: center; padding: 7px 0; border-bottom: 1px solid var(--border); font-size: 14px; }
 .break-row .bar { height: 8px; background: var(--surface-soft); border: 1px solid var(--border); border-radius: 999px; overflow: hidden; }
-.break-row .bar i { display: block; height: 100%; background: var(--accent); }
+.break-row .bar i { display: block; height: 100%; background: repeating-linear-gradient(90deg, var(--accent) 0 10px, transparent 10px 13px); }
 .break-row .val { font-family: var(--font-num); text-align: right; white-space: nowrap; }
 .break-row .sub { font-size: 12.5px; color: var(--muted); }
 .steps { list-style: none; margin: var(--step-3) 0 0; padding: 0; counter-reset: step; }
@@ -299,7 +299,7 @@ footer p + p { margin-top: 6px; }
 
 .cat-dot { display: inline-block; width: 8px; height: 8px; border-radius: 50%; vertical-align: 1px; }
 .vbar { display: block; height: 3px; background: var(--surface-soft); border: 1px solid var(--border); border-radius: 999px; margin-top: 5px; overflow: hidden; }
-.vbar i { display: block; height: 100%; background: var(--accent); }
+.vbar i { display: block; height: 100%; background: repeating-linear-gradient(90deg, var(--accent) 0 5px, transparent 5px 7px); }
 .shell.view-change .vbar i { animation: grow .5s cubic-bezier(.2,.7,.3,1) backwards; }
 .board tbody tr.top { background: var(--accent-soft); }
 .board tbody tr.top:hover { background: #c8e6d5; }

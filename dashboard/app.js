@@ -270,7 +270,7 @@
     var formula = el('p', { class: 'formula', text: 'implied = TVL × category multiple × (1 + growth × ' + state.growthWeight.toFixed(2) + ') × maturity × chains' });
     var note = el('p', { class: 'note', text: isSandboxed()
       ? 'Sandbox on: the board below is re-ranked with your settings. The submitted board uses growth weight 0.50 and multiples ×1.00.'
-      : 'Drag a slider and the board re-ranks live. The submitted board uses growth weight 0.50 and multiples ×1.00.' });
+      : 'The submitted board uses growth weight 0.50 and multiples ×1.00.' });
     // Keeps the sandbox readouts in step while a slider is dragged. The panel itself is never
     // rebuilt mid-drag, so the drag survives; only the board section is re-ranked.
     function syncSandbox() {
@@ -279,7 +279,7 @@
       formula.textContent = 'implied = TVL × category multiple × (1 + growth × ' + state.growthWeight.toFixed(2) + ') × maturity × chains';
       note.textContent = isSandboxed()
         ? 'Sandbox on: the board below is re-ranked with your settings. The submitted board uses growth weight 0.50 and multiples ×1.00.'
-        : 'Drag a slider and the board re-ranks live. The submitted board uses growth weight 0.50 and multiples ×1.00.';
+        : 'The submitted board uses growth weight 0.50 and multiples ×1.00.';
     }
     gw.addEventListener('input', function () { state.growthWeight = parseFloat(gw.value); syncSandbox(); writeHash(); refreshBoard(); });
     ms.addEventListener('input', function () { state.multipleScale = parseFloat(ms.value); syncSandbox(); writeHash(); refreshBoard(); });
