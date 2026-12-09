@@ -83,6 +83,8 @@ export interface ModelConstants {
   odds_blend: number;
   band_lo: number;
   band_hi: number;
+  farm_drop_share: number;
+  farm_hurdle: number;
 }
 
 export const MODEL: ModelConstants = {
@@ -114,6 +116,8 @@ export const MODEL: ModelConstants = {
   odds_blend: 0.5,
   band_lo: 0.32,
   band_hi: 3.96,
+  farm_drop_share: 0.05,
+  farm_hurdle: 25,
 };
 
 /** The model's version label: the dashboard names it and the rules quote it. */
@@ -148,6 +152,9 @@ export interface BoardRow {
   token_status: 'pre-token';
   age_days: number | null;
   implied_value_usd: number;
+  farm_net_usd: number;
+  farm_net_per_hour: number;
+  farm_verdict: 'FARM' | 'SKIP';
   model: {
     curve_base_usd: number;
     token_odds: number;
@@ -176,6 +183,9 @@ export interface RadarRow {
   listed_at: string | null;
   age_days: number | null;
   implied_value_usd: number;
+  farm_net_usd: number;
+  farm_net_per_hour: number;
+  farm_verdict: 'FARM' | 'SKIP';
   curve_base_usd: number;
   token_odds: number;
   odds_raw: number;
@@ -312,7 +322,7 @@ export function buildBoard(snapshot: Snapshot, model: ModelConstants = MODEL): B
 
   const scored = [...chosen.values()].map((p) => {
     const v = impliedValue(p, snapshot.as_of, model);
-    return { p, ...v };
+    return { p, ...v, farm: farmVerdict(p, v.implied, v.odds, v.age, model) };
   });
   scored.sort((a, b) => b.implied - a.implied || (a.p.slug < b.p.slug ? -1 : a.p.slug > b.p.slug ? 1 : 0));
   return scored.map((s, i) => ({
@@ -330,6 +340,9 @@ export function buildBoard(snapshot: Snapshot, model: ModelConstants = MODEL): B
     token_status: 'pre-token',
     age_days: s.age,
     implied_value_usd: s.implied,
+    farm_net_usd: s.farm.net_usd,
+    farm_net_per_hour: s.farm.net_per_hour,
+    farm_verdict: s.farm.verdict,
     model: {
       curve_base_usd: Math.round(s.curveBase),
       token_odds: round4(s.odds),
@@ -375,6 +388,53 @@ function holdDaysFor(age: number | null): number {
   if (age < 180) return 60;
   if (age < 365) return 45;
   return 30;
+}
+
+/** One farm position, costed: the expected airdrop against gas and time, at a $25/hour hurdle. */
+export interface FarmVerdict {
+  capital: number;
+  hold_days: number;
+  expected_usd: number;
+  cost_usd: number;
+  hours: number;
+  net_usd: number;
+  net_per_hour: number;
+  verdict: 'FARM' | 'SKIP';
+}
+
+/**
+ * The costed farm verdict for one protocol, from its implied value, token odds, TVL and
+ * age — the same inputs the farm steps use, so the verdict and the plan can never
+ * disagree. Expected airdrop = implied x odds x the farmers' 5% share; costs are the
+ * setup gas ($8 when the position is $150 or more, else $4) plus $2 of gas a week over
+ * the hold; hours are the hold in days plus one hour to set up and tend the position.
+ * FARM when the net clears $25 an hour, else SKIP. The verdict is derived from the
+ * model, never a hand-written list: it changes when the sandbox changes the value.
+ */
+export function farmVerdict(
+  p: SnapshotProtocol,
+  implied: number,
+  odds: number,
+  age: number | null,
+  model: ModelConstants = MODEL,
+): FarmVerdict {
+  const capital = capitalFor(p);
+  const hold = holdDaysFor(age);
+  const expected = implied * odds * model.farm_drop_share;
+  const cost = (capital >= 150 ? 8 : 4) + (2 * hold) / 7;
+  const hours = hold * 24 + 1;
+  const net = expected - cost;
+  const perHour = net / hours;
+  return {
+    capital,
+    hold_days: hold,
+    expected_usd: Math.round(expected * 100) / 100,
+    cost_usd: Math.round(cost * 100) / 100,
+    hours,
+    net_usd: Math.round(net * 100) / 100,
+    net_per_hour: Math.round(perHour * 100) / 100,
+    verdict: perHour >= model.farm_hurdle ? 'FARM' : 'SKIP',
+  };
 }
 
 /** The category's one action, in the words a farmer can follow. */
@@ -502,6 +562,9 @@ export function radarRow(row: BoardRow): RadarRow {
     listed_at: row.listed_at,
     age_days: row.age_days,
     implied_value_usd: row.implied_value_usd,
+    farm_net_usd: row.farm_net_usd,
+    farm_net_per_hour: row.farm_net_per_hour,
+    farm_verdict: row.farm_verdict,
     curve_base_usd: row.model.curve_base_usd,
     token_odds: row.model.token_odds,
     odds_raw: row.model.odds_raw,
