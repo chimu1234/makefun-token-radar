@@ -35,7 +35,16 @@ html { color-scheme: light; scrollbar-color: var(--border) transparent; }
 html, body { overflow-x: clip; }
 body {
   margin: 0;
-  background: radial-gradient(960px 340px at 50% -90px, #e9f1ec 0%, rgba(233,241,236,0) 62%), var(--canvas);
+  /* Background, redesigned with the design skills (Hallmark theme floor, Douyin
+     gradient-mesh + grid): a faint blueprint grid that fades out below the hero, so the
+     table stays clean, over the calm paper base with the soft top glow. */
+  background:
+    radial-gradient(960px 340px at 50% -90px, rgba(233,241,236,.95) 0%, rgba(233,241,236,0) 62%),
+    linear-gradient(to bottom, rgba(245,243,238,0) 0, rgba(245,243,238,.88) 560px, var(--canvas) 720px),
+    linear-gradient(rgba(28,36,32,.05) 1px, transparent 1px),
+    linear-gradient(90deg, rgba(28,36,32,.05) 1px, transparent 1px),
+    var(--canvas);
+  background-size: auto, auto, 32px 32px, 32px 32px, auto;
   color: var(--ink);
   font: 400 15px/1.55 var(--font-body);
   text-wrap: pretty;

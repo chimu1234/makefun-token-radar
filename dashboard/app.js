@@ -138,7 +138,7 @@
   // ---- state ----------------------------------------------------------------------------
   var state = {
     q: '', category: 'all', chain: 'all', watchlistOnly: false,
-    tab: 'pre-token', sort: 'implied', dir: -1, selected: null,
+    tab: 'pre-token', sort: 'implied', dir: -1, selected: null, liveSelected: null,
     growthWeight: MODEL.growth_weight, multipleScale: MODEL.multiple_scale
   };
   // The watchlist, embedded in the data so the page can tag its rows exactly as the board does.
@@ -160,12 +160,14 @@
     state.sort = out.sort || 'implied';
     state.dir = out.dir === '1' ? 1 : -1;
     state.selected = out.detail || null;
+    state.liveSelected = out.live || null;
     if (out.gw) state.growthWeight = parseFloat(out.gw) || MODEL.growth_weight;
     if (out.ms) state.multipleScale = parseFloat(out.ms) || MODEL.multiple_scale;
   }
   function writeHash() {
     var parts = [];
     if (state.selected) parts.push('detail=' + encodeURIComponent(state.selected));
+    if (state.liveSelected) parts.push('live=' + encodeURIComponent(state.liveSelected));
     if (state.tab === 'live') parts.push('tab=live');
     if (state.q) parts.push('q=' + encodeURIComponent(state.q));
     if (state.category !== 'all') parts.push('category=' + encodeURIComponent(state.category));
@@ -475,7 +477,11 @@
     DATA.live.forEach(function (p) { if (p.mcap_usd > maxMcap) maxMcap = p.mcap_usd; });
     var rows = DATA.live.map(function (p, i) {
       var growthCls = p.change_7d === null ? '' : (p.change_7d >= 0 ? 'pos' : 'neg');
-      return el('tr', { style: 'animation-delay: ' + Math.min(i, 14) * 14 + 'ms' },
+      return el('tr', {
+        style: 'animation-delay: ' + Math.min(i, 14) * 14 + 'ms',
+        onclick: function () { state.liveSelected = p.slug; writeHash(); render(); },
+        tabindex: '0', onkeydown: function (e) { if (e.key === 'Enter') { state.liveSelected = p.slug; writeHash(); render(); } }
+      },
         el('td', { class: 'name', text: p.name }),
         el('td', null, [el('span', { class: 'cat-dot', style: 'background:' + catColor(p.category) }), ' ' + (p.category || '—')]),
         el('td', { text: (p.chains || []).slice(0, 2).join(', ') }),
@@ -494,6 +500,43 @@
           el('th', { text: 'TVL' }), el('th', { text: '7d' }), el('th', { text: 'Market cap' })
         ])),
         el('tbody', null, rows))
+    ]);
+  }
+
+  // The live-token rows open this: a reference view, not a ranking — a live protocol has a
+  // market price already, so there is no implied value for the model to work out.
+  function liveDetailView() {
+    var p = null;
+    DATA.live.forEach(function (x) { if (x.slug === state.liveSelected) p = x; });
+    if (!p) {
+      return el('div', { class: 'empty' }, [
+        el('h2', { text: 'That protocol is not on this board' }),
+        el('button', { class: 'button primary', type: 'button', text: 'Back to the board', onclick: function () { state.liveSelected = null; writeHash(); render(); } })
+      ]);
+    }
+    var growthCls = p.change_7d === null ? '' : (p.change_7d >= 0 ? 'pos' : 'neg');
+    return el('div', null, [
+      el('button', { class: 'back', type: 'button', text: 'Back to the board', onclick: function () { state.liveSelected = null; writeHash(); render(); } }),
+      el('div', { class: 'detail-head' }, [
+        el('div', null, [
+          el('p', { class: 'eyebrow', text: 'Live token · set aside from the ranking' }),
+          el('h1', { text: p.name }),
+          el('p', { class: 'lede', text: (p.category || 'A protocol') + ' on ' + chainSummary(p.chains) + '. It already has a token that trades, so the market has priced it — that price is the market\u2019s own value, not a model\u2019s guess.' })
+        ]),
+        el('div', { class: 'stat' }, [el('b', { class: 'num', text: fmtUsd(p.mcap_usd) }), el('span', { text: 'market cap' })])
+      ]),
+      el('div', { class: 'facts' }, [
+        el('div', { class: 'fact' }, [el('span', { text: 'Market cap' }), el('b', { class: 'num', text: fmtUsd(p.mcap_usd) })]),
+        el('div', { class: 'fact' }, [el('span', { text: 'Total value locked' }), el('b', { class: 'num', text: fmtUsd(p.tvl_usd) })]),
+        el('div', { class: 'fact' }, [el('span', { text: 'TVL change, 7 days' }), el('b', { class: 'num ' + growthCls, text: fmtPct(p.change_7d) })]),
+        el('div', { class: 'fact' }, [el('span', { text: 'Market cap per $1 of TVL' }), el('b', { text: p.tvl_usd ? '$' + (p.mcap_usd / p.tvl_usd).toFixed(2) : '—' })]),
+        el('div', { class: 'fact' }, [el('span', { text: 'Category' }), el('b', { text: p.category || '—' })]),
+        el('div', { class: 'fact' }, [el('span', { text: 'Chains' }), el('b', { text: String((p.chains || []).length) })])
+      ]),
+      el('section', { class: 'panel', 'aria-label': 'Why this protocol is set aside' }, [
+        el('h2', { text: 'Why it is set aside' }),
+        el('p', { class: 'sub', text: 'The board ranks only protocols that record no token yet. ' + p.name + ' already has one, and its market cap of ' + fmtUsd(p.mcap_usd) + ' is what traders will pay for it today — so there is nothing for the model to imply. It stays on the page as a reference, so the ranking can be checked against the market it excludes.' })
+      ])
     ]);
   }
 
@@ -590,13 +633,15 @@
     root.setAttribute('aria-busy', 'false');
     while (root.firstChild) root.removeChild(root.firstChild);
     // Entrance motion plays only when the view itself changes (tab / detail / first load).
-    var viewKey = (state.selected || '') + '|' + state.tab;
+    var viewKey = (state.selected || '') + '|' + (state.liveSelected || '') + '|' + state.tab;
     var viewChanged = viewKey !== lastView;
     lastView = viewKey;
     var shell = el('div', { class: viewChanged ? 'shell view-change' : 'shell' });
     shell.appendChild(header());
     if (state.selected) {
       shell.appendChild(detailView());
+    } else if (state.liveSelected) {
+      shell.appendChild(liveDetailView());
     } else {
       shell.appendChild(ticker());
       shell.appendChild(el('div', { id: 'heroSlot' }, heroCard()));
