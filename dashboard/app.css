@@ -90,7 +90,6 @@ a { color: var(--accent); }
   padding: var(--step-3) var(--step-4); min-width: 132px;
   transition: border-color .2s ease, box-shadow .2s ease;
 }
-.stat:hover { border-color: rgba(11,110,70,.45); box-shadow: 0 4px 14px rgba(22,33,27,.14); }
 .stat b { display: block; font-size: 22px; font-weight: 650; letter-spacing: -0.02em; }
 .stat span { font-size: 13px; color: var(--muted); }
 .stats .stat { background: none; border: 0; border-radius: 0; padding: 0; min-width: 0; }
