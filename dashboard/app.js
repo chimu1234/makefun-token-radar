@@ -690,28 +690,9 @@
     if (openSelect && !openSelect.root.contains(e.target)) closeSelect();
   });
 
-  // Cursor-follow light + card spotlight: a soft glow sits where the mouse is, and
-  // every card, stat and table row lights up at the pointer's exact spot. The
-  // page-wide glow is throttled to one update per frame.
-  var glowPending = false, glowX = -600, glowY = -600;
-  document.addEventListener('mousemove', function (e) {
-    glowX = e.clientX; glowY = e.clientY;
-    if (!glowPending) {
-      glowPending = true;
-      requestAnimationFrame(function () {
-        glowPending = false;
-        document.documentElement.style.setProperty('--gx', glowX + 'px');
-        document.documentElement.style.setProperty('--gy', glowY + 'px');
-      });
-    }
-    var t = e.target.closest ? e.target.closest('.panel, .hero, .fact, .stat, .board tbody tr') : null;
-    if (t) {
-      var r = t.getBoundingClientRect();
-      t.style.setProperty('--mx', (e.clientX - r.left) + 'px');
-      t.style.setProperty('--my', (e.clientY - r.top) + 'px');
-    }
-  });
-
+  // The follow-the-mouse glow is gone on purpose: the radial light read as a smudge
+  // on the white panels. What the mouse does now is precise instead — every card,
+  // stat and row answers with a border and a lift, and every click still ripples.
   // Click ripple: a ring spreads from the exact point of the tap, on every button,
   // link, table row, card and control. Skipped when reduced motion is on.
   var reduceMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;

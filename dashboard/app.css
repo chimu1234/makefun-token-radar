@@ -17,10 +17,6 @@
   --amber-soft: #f6ecd4;
   --on-accent: #ffffff;
   --negative: #b23b2e;
-  /* Cursor-follow positions. Defaults sit off the page, so no glow shows until
-     the mouse moves; the JS updates them per element (--mx/--my) and for the
-     page-wide light (--gx/--gy). */
-  --mx: -400px; --my: -400px; --gx: -600px; --gy: -600px;
   --radius-control: 8px;
   --radius-panel: 14px;
   --font-body: system-ui, -apple-system, "Segoe UI", sans-serif;
@@ -70,14 +66,6 @@ a { color: var(--accent); }
 :focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
 ::selection { background: var(--accent-soft); color: var(--ink); }
 
-/* Cursor-follow light: a soft glow that sits where the mouse is, over the whole page.
-   The JS moves --gx/--gy with the pointer (throttled to one frame); hidden on touch
-   screens and when reduced motion is on. */
-body::after {
-  content: ''; position: fixed; inset: 0; z-index: 60; pointer-events: none;
-  background: radial-gradient(480px circle at var(--gx) var(--gy), rgba(14,122,95,.055), transparent 70%);
-}
-
 /* Click ripple: a ring that spreads from the exact point of the tap. The JS drops a
    .ripple span there on pointerdown and removes it after the animation. */
 .ripple {
@@ -86,7 +74,6 @@ body::after {
   animation: ripple .55s ease-out both;
 }
 @keyframes ripple { from { transform: scale(1); opacity: 1; } to { transform: scale(10); opacity: 0; } }
-@media (hover: none) { body::after { display: none; } }
 
 .shell { max-width: 1180px; margin: 0 auto; padding: var(--step-5) var(--step-6) var(--step-7); }
 .eyebrow {
@@ -98,21 +85,23 @@ body::after {
 .lede strong { color: var(--ink); font-weight: 600; }
 .stats { display: flex; flex-wrap: wrap; gap: var(--step-3) var(--step-6); margin-top: var(--step-5); }
 .stat {
-  background: radial-gradient(180px circle at var(--mx) var(--my), rgba(14,122,95,.07), transparent 70%), var(--surface);
+  background: var(--surface);
   border: 1px solid var(--border); border-radius: var(--radius-panel);
   padding: var(--step-3) var(--step-4); min-width: 132px;
+  transition: border-color .2s ease, box-shadow .2s ease;
 }
+.stat:hover { border-color: rgba(14,122,95,.45); box-shadow: 0 4px 14px rgba(28,36,32,.06); }
 .stat b { display: block; font-size: 22px; font-weight: 650; letter-spacing: -0.02em; }
 .stat span { font-size: 12px; color: var(--muted); }
 .stats .stat { background: none; border: 0; border-radius: 0; padding: 0; min-width: 0; }
 
 .panel {
-  background: radial-gradient(260px circle at var(--mx) var(--my), rgba(14,122,95,.07), transparent 70%), var(--surface);
+  background: var(--surface);
   border: 1px solid var(--border); border-radius: var(--radius-panel);
   padding: var(--step-5); margin-top: var(--step-5);
-  transition: box-shadow .25s ease;
+  transition: box-shadow .25s ease, border-color .2s ease;
 }
-.panel:hover { box-shadow: 0 8px 28px rgba(28,36,32,.07); }
+.panel:hover { border-color: rgba(14,122,95,.45); box-shadow: 0 8px 28px rgba(28,36,32,.07); }
 .panel h2 { margin-bottom: var(--step-2); }
 .panel .sub { color: var(--muted); max-width: 72ch; }
 .formula {
@@ -165,7 +154,7 @@ table.board { width: 100%; border-collapse: collapse; margin-top: var(--step-4);
 .board th .caret.asc { border-bottom: 5px solid currentColor; }
 .board tbody tr { cursor: pointer; transition: background-color .15s ease, transform .15s ease; }
 @media (hover: hover) {
-  .board tbody tr:hover { background: radial-gradient(200px circle at var(--mx) var(--my), rgba(14,122,95,.08), transparent 70%), var(--surface-soft); transform: translateY(-1px); }
+  .board tbody tr:hover { background: var(--surface-soft); transform: translateY(-1px); }
   .board th .sort:hover { color: var(--ink); }
 }
 .board td.rank { font-family: var(--font-num); color: var(--muted); width: 52px; }
@@ -193,8 +182,8 @@ table.board { width: 100%; border-collapse: collapse; margin-top: var(--step-4);
 .detail-head { display: flex; flex-wrap: wrap; gap: var(--step-4); align-items: baseline; justify-content: space-between; }
 .back { background: none; border: 0; color: var(--accent); font-weight: 600; padding: 0; margin-bottom: var(--step-3); }
 .facts { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: var(--step-2); margin-top: var(--step-4); }
-.fact { background: radial-gradient(180px circle at var(--mx) var(--my), rgba(14,122,95,.07), transparent 70%), var(--surface-soft); border: 1px solid var(--border); border-radius: var(--radius-control); padding: var(--step-3); transition: transform .2s ease, box-shadow .2s ease; }
-.fact:hover { transform: translateY(-2px); box-shadow: 0 4px 14px rgba(28,36,32,.07); }
+.fact { background: var(--surface-soft); border: 1px solid var(--border); border-radius: var(--radius-control); padding: var(--step-3); transition: transform .2s ease, box-shadow .2s ease, border-color .2s ease; }
+.fact:hover { transform: translateY(-2px); box-shadow: 0 4px 14px rgba(28,36,32,.07); border-color: rgba(14,122,95,.45); }
 .fact b { display: block; font-size: 16px; font-weight: 650; margin-top: 2px; }
 .fact span { font-size: 12px; color: var(--muted); }
 .breakdown { margin-top: var(--step-4); }
@@ -258,7 +247,7 @@ footer p + p { margin-top: 6px; }
 
 .hero {
   display: flex; gap: var(--step-5); align-items: center; justify-content: space-between;
-  background: radial-gradient(260px circle at var(--mx) var(--my), rgba(14,122,95,.07), transparent 70%), var(--surface);
+  background: var(--surface);
   border: 1px solid var(--border); border-left: 4px solid var(--accent);
   border-radius: var(--radius-panel); padding: var(--step-5); margin-top: var(--step-5);
   cursor: pointer; transition: transform .2s ease, box-shadow .25s ease;
@@ -319,5 +308,5 @@ footer p + p { margin-top: 6px; }
 }
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { animation: none !important; transition: none !important; }
-  body::after, .ripple { display: none; }
+  .ripple { display: none; }
 }
