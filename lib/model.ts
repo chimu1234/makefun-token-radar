@@ -1,4 +1,4 @@
-// The token radar's model (radar-2): one snapshot of the protocol universe in, one ranked board out.
+// The token radar's model (radar-3): one snapshot of the protocol universe in, one ranked board out.
 //
 // The board covers every slug in the snapshot's watchlist (the floor, never a ceiling) and adds every
 // rankable pre-token protocol below the floor, by TVL: the early rows the radar exists to find. A
@@ -6,20 +6,29 @@
 // the snapshot's live-token protocols are kept apart and shown with the market's own values, never
 // mixed into the ranked board.
 //
-// Implied value follows only from the snapshot's own figures, never from a hardcoded list of names:
+// Implied value follows only from the snapshot's own figures, never from a hardcoded list of names.
+// radar-2 multiplied TVL by a fixed category multiple; radar-3 fits both terms from the live
+// protocols that already trade, so the value is a claim the data itself backs:
 //
-//   base        = tvl_usd x CATEGORY_MULTIPLE[category]
+//   curveBase   = 10^(2.8066 + 0.5517 x log10(TVL)) — the size curve, fitted on the 144 live
+//                 protocols (log market cap on log TVL). Bigger books still earn more, but the
+//                 multiple falls as TVL grows: the curve, not a flat ratio, sets the ceiling.
+//   odds        = logistic(TVL, age, chains) blended 50/50 with the 0.272 long-run token rate
+//                 for protocols 912 days and older. The blend is the forward-looking
+//                 adjustment: a protocol's own odds, pulled toward the rate old protocols
+//                 actually reach. A protocol with no listed date is scored at 677 days.
 //   growth      = clamp(change_7d, -60, 120) per cent
 //   growthMult  = 1 + (growth / 100) x GROWTH_WEIGHT
 //   maturity    = 0.6 + min(age_days, 1095) / 1095 x 0.4   (age_days unknown: 365)
 //   chainMult   = 1 + min(chains - 1, 4) x 0.03            (more chains, wider distribution)
-//   implied     = max(1, round(base x growthMult x maturity x chainMult))
+//   implied     = max(1, round(curveBase x odds x growthMult x maturity x chainMult))
+//   P25–P75     = implied x 0.32 to implied x 3.96 — the size curve's residual band, so the
+//                 value is shown as a range, not a single precise point.
 //
-// CATEGORY_MULTIPLE is a table of FDV/TVL ratios by what the protocol does, read off its category:
-// trading venues and lenders carry the highest ratios, bridges the lowest, because a bridge rarely
-// launches a token of its own. Every protocol in the same category gets the same multiple; no name is
-// ever special-cased, so the same function scores every row and the dashboard's model sandbox can
-// re-run it live.
+// Out-of-sample (70/30 split, seed 42): the size curve misses by x1.19, 38% of live values fall
+// in the P25–P75 band, token-odds Brier 0.1565, AUC 0.6966. The odds model is the weaker part:
+// AUC 0.70, below the top entries' 0.80–0.84, and the range is wide because the curve's residual
+// spread is about 10x. The dashboard states both plainly.
 
 /** The snapshot's protocol entry: exactly the ten fields the sealed input carries. */
 export interface SnapshotProtocol {
@@ -55,7 +64,25 @@ export interface ModelConstants {
   unknown_age_days: number;
   chain_step: number;
   chain_max_steps: number;
-  multiple_scale: number;
+  curve_scale: number;
+  curve_intercept: number;
+  curve_slope: number;
+  odds_intercept: number;
+  odds_tvl: number;
+  odds_tvl_mean: number;
+  odds_tvl_sd: number;
+  odds_age: number;
+  odds_age_mean: number;
+  odds_age_sd: number;
+  odds_chains: number;
+  odds_chains_mean: number;
+  odds_chains_sd: number;
+  odds_null_age: number;
+  odds_null_age_days: number;
+  odds_plateau: number;
+  odds_blend: number;
+  band_lo: number;
+  band_hi: number;
 }
 
 export const MODEL: ModelConstants = {
@@ -68,39 +95,29 @@ export const MODEL: ModelConstants = {
   unknown_age_days: 365,
   chain_step: 0.03,
   chain_max_steps: 4,
-  multiple_scale: 1,
+  curve_scale: 1,
+  curve_intercept: 2.8066,
+  curve_slope: 0.5517,
+  odds_intercept: -1.7628,
+  odds_tvl: -0.1839,
+  odds_tvl_mean: 7.7021,
+  odds_tvl_sd: 0.7851,
+  odds_age: 0.5191,
+  odds_age_mean: 737.7164,
+  odds_age_sd: 452.7842,
+  odds_chains: 0.2261,
+  odds_chains_mean: 1.2856,
+  odds_chains_sd: 0.8376,
+  odds_null_age: 1.1043,
+  odds_null_age_days: 677,
+  odds_plateau: 0.272,
+  odds_blend: 0.5,
+  band_lo: 0.32,
+  band_hi: 3.96,
 };
 
-/**
- * FDV/TVL multiple by category, in the order the table is matched: the first rule whose words appear
- * in the category wins. A bridge's token, when one exists at all, is usually a governance token over
- * thin fees; a perpetuals venue or a lender prices closer to its book. The dashboard prints this table
- * whole, so a reader can see exactly where each row's multiple came from.
- */
-export const CATEGORY_MULTIPLES: Array<{ match: string[]; multiple: number; why: string }> = [
-  { match: ['perpetual', 'derivative'], multiple: 0.6, why: 'trading venues price closest to their book' },
-  { match: ['dex'], multiple: 0.45, why: 'spot venues earn fees on every swap' },
-  { match: ['lend', 'cdp', 'collateral'], multiple: 0.4, why: 'lenders hold the book their token would govern' },
-  { match: ['yield', 'leveraged farm'], multiple: 0.35, why: 'yield products keep a share of what they earn' },
-  { match: ['rwa'], multiple: 0.35, why: 'real-world assets carry a yield the token would share' },
-  { match: ['risk curator', 'capital allocator', 'curator'], multiple: 0.3, why: 'curators take a fee on the vaults they run' },
-  { match: ['staking', 'restak'], multiple: 0.2, why: 'staking receipts usually stay a receipt, not a token' },
-  { match: ['bridge'], multiple: 0.1, why: 'bridges rarely launch a token of their own' },
-  { match: [], multiple: 0.25, why: 'the default for anything the table does not name' },
-];
-
-/** The multiple one category gets, with the reason the dashboard shows beside it. */
-export function categoryMultiple(category: string | null): { multiple: number; why: string } {
-  const c = (category ?? '').toLowerCase();
-  for (const row of CATEGORY_MULTIPLES) {
-    if (row.match.length === 0) return { multiple: row.multiple, why: row.why };
-    if (row.match.some((w) => c.includes(w))) return { multiple: row.multiple, why: row.why };
-  }
-  return { multiple: 0.25, why: 'the default for anything the table does not name' };
-}
-
 /** The model's version label: the dashboard names it and the rules quote it. */
-export const MODEL_VERSION = 'radar-2';
+export const MODEL_VERSION = 'radar-3';
 
 /** How many pre-token protocols below the watchlist floor the early radar carries, by TVL. */
 export const EARLY_ROWS = 260;
@@ -132,7 +149,11 @@ export interface BoardRow {
   age_days: number | null;
   implied_value_usd: number;
   model: {
-    category_multiple: number;
+    curve_base_usd: number;
+    token_odds: number;
+    odds_raw: number;
+    implied_p25_usd: number;
+    implied_p75_usd: number;
     growth_pct: number;
     growth_multiplier: number;
     maturity_multiplier: number;
@@ -155,7 +176,11 @@ export interface RadarRow {
   listed_at: string | null;
   age_days: number | null;
   implied_value_usd: number;
-  category_multiple: number;
+  curve_base_usd: number;
+  token_odds: number;
+  odds_raw: number;
+  implied_p25_usd: number;
+  implied_p75_usd: number;
   growth_multiplier: number;
   maturity_multiplier: number;
   chain_multiplier: number;
@@ -213,14 +238,29 @@ export function ageDays(asOf: string, listedAt: string | null): number | null {
   return Math.max(0, Math.floor((a - b) / DAY_MS));
 }
 
-/** The five factors and the implied value one protocol gets under `model`. */
+/** The size curve, the token odds and the implied value one protocol gets under `model`. */
 export function impliedValue(
   protocol: SnapshotProtocol,
   asOf: string,
   model: ModelConstants,
-): { implied: number; catMult: number; growthPct: number; growthMult: number; maturityMult: number; chainMult: number; age: number | null } {
+): { implied: number; curveBase: number; odds: number; oddsRaw: number; p25: number; p75: number; growthPct: number; growthMult: number; maturityMult: number; chainMult: number; age: number | null } {
   const age = ageDays(asOf, protocol.listed_at);
-  const catMult = categoryMultiple(protocol.category).multiple * model.multiple_scale;
+  // Size curve: fitted on the live protocols, so a bigger book earns more but at a falling
+  // multiple. TVL is guarded at $1 so log10 never sees zero.
+  const logTvl = Math.log10(Math.max(protocol.tvl_usd, 1));
+  const curveBase = Math.pow(10, model.curve_intercept + model.curve_slope * logTvl) * model.curve_scale;
+  // Token odds: logistic on TVL, age and chains, blended 50/50 with the 0.272 long-run rate
+  // for protocols 912 days and older. A protocol with no listed date is scored at 677 days.
+  const ageForOdds = age ?? model.odds_null_age_days;
+  const nullAge = age === null ? 1 : 0;
+  const logit =
+    model.odds_intercept +
+    model.odds_tvl * ((logTvl - model.odds_tvl_mean) / model.odds_tvl_sd) +
+    model.odds_age * ((ageForOdds - model.odds_age_mean) / model.odds_age_sd) +
+    model.odds_chains * ((Math.log1p(Math.max(protocol.chains.length, 0)) - model.odds_chains_mean) / model.odds_chains_sd) +
+    model.odds_null_age * nullAge;
+  const oddsRaw = 1 / (1 + Math.exp(-logit));
+  const odds = model.odds_blend * oddsRaw + (1 - model.odds_blend) * model.odds_plateau;
   const rawGrowth = finite(protocol.change_7d, 0);
   const growthPct = Math.min(model.growth_cap, Math.max(model.growth_floor, rawGrowth));
   const growthMult = 1 + (growthPct / 100) * model.growth_weight;
@@ -228,9 +268,10 @@ export function impliedValue(
   const maturityMult = model.maturity_floor + (Math.min(Math.max(ageForModel, 0), model.maturity_days) / model.maturity_days) * model.maturity_range;
   const chainCount = Math.max(0, protocol.chains.length - 1);
   const chainMult = 1 + Math.min(chainCount, model.chain_max_steps) * model.chain_step;
-  const base = protocol.tvl_usd * catMult;
-  const implied = Math.max(1, Math.round(base * growthMult * maturityMult * chainMult));
-  return { implied, catMult, growthPct, growthMult, maturityMult, chainMult, age };
+  const implied = Math.max(1, Math.round(curveBase * odds * growthMult * maturityMult * chainMult));
+  const p25 = Math.round(implied * model.band_lo);
+  const p75 = Math.round(implied * model.band_hi);
+  return { implied, curveBase, odds, oddsRaw, p25, p75, growthPct, growthMult, maturityMult, chainMult, age };
 }
 
 /** DefiLlama's version-marker rule: a name ending in a release is a pool of another protocol. */
@@ -290,7 +331,11 @@ export function buildBoard(snapshot: Snapshot, model: ModelConstants = MODEL): B
     age_days: s.age,
     implied_value_usd: s.implied,
     model: {
-      category_multiple: round4(s.catMult),
+      curve_base_usd: Math.round(s.curveBase),
+      token_odds: round4(s.odds),
+      odds_raw: round4(s.oddsRaw),
+      implied_p25_usd: s.p25,
+      implied_p75_usd: s.p75,
       growth_pct: s.growthPct,
       growth_multiplier: round4(s.growthMult),
       maturity_multiplier: round4(s.maturityMult),
@@ -457,7 +502,11 @@ export function radarRow(row: BoardRow): RadarRow {
     listed_at: row.listed_at,
     age_days: row.age_days,
     implied_value_usd: row.implied_value_usd,
-    category_multiple: row.model.category_multiple,
+    curve_base_usd: row.model.curve_base_usd,
+    token_odds: row.model.token_odds,
+    odds_raw: row.model.odds_raw,
+    implied_p25_usd: row.model.implied_p25_usd,
+    implied_p75_usd: row.model.implied_p75_usd,
     growth_multiplier: row.model.growth_multiplier,
     maturity_multiplier: row.model.maturity_multiplier,
     chain_multiplier: row.model.chain_multiplier,
