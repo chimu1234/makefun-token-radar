@@ -1,13 +1,6 @@
-// Token Radar's dashboard: the ranked board, a filterable table, a per-protocol detail view with
-// the model's own breakdown, and a model sandbox that re-ranks the board live.
-//
-// The data comes from data.js (window.RADAR), written by main.ts from the same board the gate reads,
-// so the page and the board can never disagree. The model lives here too, in impliedOf, reading its
-// constants from DATA.model — the same constants the build scored with — so a reader can follow
-// every number back to the formula. The sandbox changes only the page's own ranking.
-//
-// State lives in the URL hash, so each view has an address: #detail=<slug> opens one protocol,
-// #category=Dexs filters the board, #tab=live shows the live-token set.
+// Token Radar's dashboard: ranked board, detail view, model sandbox. Data comes from
+// data.js (window.RADAR), the same board the gate reads. The model lives here too, in
+// impliedOf, reading its constants from DATA.model. State lives in the URL hash.
 
 (function () {
   var DATA = window.RADAR;
@@ -38,9 +31,7 @@
     if (!isFinite(a) || !isFinite(b)) return null;
     return Math.max(0, Math.floor((a - b) / 86400000));
   }
-  // Every factor of one protocol's implied value, from the snapshot's own figures alone.
-  // Size curve fitted on the live tokens; token odds logistic on TVL, age and chains,
-  // blended 50/50 with the long-run rate; growth, maturity and chains as before.
+  // One protocol's implied value: size curve x token odds x growth x maturity x chains.
   function impliedOf(row, model) {
     var age = row.age_days;
     var logTvl = Math.log10(Math.max(row.tvl_usd, 1));
@@ -66,7 +57,41 @@
     };
   }
 
-  // ---- formatting ----------------------------------------------------------------------
+  // One farm position, costed like the build; recomputed live so the sandbox moves it.
+  function farmOf(v, r) {
+    var cap = r.tvl_usd >= 5e9 ? 250 : r.tvl_usd >= 1e9 ? 150 : r.tvl_usd >= 1e8 ? 100 : 50;
+    var hold = r.age_days === null ? 30 : r.age_days < 180 ? 60 : r.age_days < 365 ? 45 : 30;
+    var exp = v.implied * v.odds * MODEL.farm_drop_share;
+    var cost = (cap >= 150 ? 8 : 4) + 2 * hold / 7;
+    var hours = hold * 24 + 1;
+    var net = exp - cost;
+    var perHour = net / hours;
+    return { expected: exp, cost: cost, hours: hours, net: net, perHour: perHour, verdict: perHour >= MODEL.farm_hurdle ? 'FARM' : 'SKIP' };
+  }
+  function fmtHour(n) { return '$' + (Math.abs(n) >= 100 ? Math.round(n) : n.toFixed(2)) + '/h'; }
+
+  // export: the visible board as a file, no network
+  function download(name, text, type) {
+    var a = el('a', { href: URL.createObjectURL(new Blob([text], { type: type })), download: name });
+    document.body.appendChild(a); a.click(); a.remove();
+  }
+  function csvCell(s) { s = String(s == null ? '' : s); return /[",\n]/.test(s) ? '"' + s.replace(/"/g, '""') + '"' : s; }
+  function exportCSV() {
+    var lines = sortedRows(visibleRows()).map(function (x, i) {
+      var r = x.row, v = x.live;
+      return [isSandboxed() ? i + 1 : r.rank, csvCell(r.name), csvCell(r.category || ''), csvCell((r.chains || []).join(';')), r.tvl_usd, v.implied, v.p25, v.p75, v.odds.toFixed(4), r.change_7d === null ? '' : r.change_7d, r.age_days === null ? '' : r.age_days].join(',');
+    });
+    download('token-radar-board.csv', 'rank,name,category,chains,tvl_usd,implied_value_usd,implied_p25_usd,implied_p75_usd,token_odds,change_7d,age_days\n' + lines.join('\n'), 'text/csv');
+  }
+  function exportJSON() {
+    var rows = sortedRows(visibleRows()).map(function (x, i) {
+      var r = x.row, v = x.live;
+      return { rank: isSandboxed() ? i + 1 : r.rank, name: r.name, category: r.category, chains: r.chains, tvl_usd: r.tvl_usd, implied_value_usd: v.implied, implied_p25_usd: v.p25, implied_p75_usd: v.p75, token_odds: +v.odds.toFixed(4), change_7d: r.change_7d, age_days: r.age_days };
+    });
+    download('token-radar-board.json', JSON.stringify(rows, null, 2), 'application/json');
+  }
+
+  // formatting
   function chainSummary(chains) {
     var list = chains || [];
     if (list.length === 0) return 'its main chain';
@@ -97,7 +122,7 @@
     });
   }
 
-  // ---- tiny DOM helper ------------------------------------------------------------------
+  // tiny DOM helper
   function el(tag, attrs) {
     var node = document.createElement(tag);
     var children = Array.prototype.slice.call(arguments, 2);
@@ -122,7 +147,7 @@
     return node;
   }
 
-  // ---- state ----------------------------------------------------------------------------
+  // state
   var state = {
     q: '', category: 'all', chain: 'all', watchlistOnly: false,
     tab: 'pre-token', sort: 'implied', dir: -1, selected: null, liveSelected: null,
@@ -188,9 +213,7 @@
         return true;
       });
   }
-  // The live table used to ignore every filter — it mapped over DATA.live raw, so
-  // picking a chain on the Live tab changed nothing and the whole page still
-  // re-rendered. It now filters with the same rules as the ranked board.
+  // The live table filters with the same rules as the ranked board.
   function visibleLive() {
     var q = state.q.trim().toLowerCase();
     return DATA.live.filter(function (p) {
@@ -217,10 +240,8 @@
     });
   }
 
-  // ---- views ------------------------------------------------------------------------------
-  // The scope strip lives below the hero, not in the header: the first screen's flow
-  // is question (H1) → answer (hero value), and the scope numbers come right after
-  // the answer instead of standing between the question and it.
+  // views
+  // The scope strip sits below the hero, so the first screen flows question, answer, scope.
   function stats() {
     return el('div', { class: 'stats' }, [
       el('div', { class: 'stat' }, el('b', { class: 'num', text: String(DATA.rows.length) }), el('span', { text: 'protocols ranked' })),
@@ -236,9 +257,9 @@
       el('p', { class: 'lede' }, [
         'The board ranks every protocol in the snapshot that ',
         el('strong', { text: 'records no token yet' }),
-        ' by what its launch would be worth — a size curve fitted on the tokens that already trade, the odds it ever launches, seven-day growth, age without a token, and chains. ',
+        ' by what its launch would be worth — a size curve fitted on the tokens that already trade, the odds it ever launches, growth, age and chains. ',
         el('strong', { text: 'The implied value is this entry\u2019s own claim' }),
-        ', never the protocol\u2019s and never a prediction that a token will launch.'
+        ', never a prediction that a token will launch.'
       ])
     );
   }
@@ -250,19 +271,19 @@
     var csOut = el('output', { text: '×' + state.curveScale.toFixed(2) });
     var formula = el('p', { class: 'formula', text: 'implied = curve(TVL) × odds × (1 + growth × ' + state.growthWeight.toFixed(2) + ') × maturity × chains' });
     var curve = el('p', { class: 'formula', text: 'curve = 10^(2.81 + 0.55 × log10 TVL) · odds = logistic(TVL, age, chains), blended 50/50 with the 0.272 long-run rate' });
-    var valid = el('p', { class: 'note', text: 'Out-of-sample (70/30, seed 42): the size curve misses by ×1.19; 38% of live values fall in the P25–P75 band; token-odds Brier 0.1565, AUC 0.6966. The odds model is the weaker part — AUC 0.70, below the top entries\u2019 0.80–0.84 — and the range is wide because the curve\u2019s residual spread is about 10×.' });
+    var valid = el('p', { class: 'note', text: 'Held out (70/30, seed 42): the size curve misses by ×1.19; 38% of live values fall in the P25–P75 band; token-odds Brier 0.1565, AUC 0.6966. The odds model is the weaker part — AUC 0.70, below the top entries\u2019 0.80–0.84 — and the range is wide because the curve\u2019s residual spread is about 10×.' });
     var note = el('p', { class: 'note', text: isSandboxed()
-      ? 'Sandbox on: the board below is re-ranked with your settings. The submitted board uses growth weight 0.50 and curve ×1.00.'
-      : 'The submitted board uses growth weight 0.50 and curve ×1.00.' });
-    // Keeps the sandbox readouts in step while a slider is dragged. The panel itself is never
-    // rebuilt mid-drag, so the drag survives; only the board section is re-ranked.
+      ? 'Sandbox on: the board below is re-ranked with your settings. Submitted: growth 0.50, curve ×1.00.'
+      : 'Submitted board: growth 0.50, curve ×1.00.' });
+    // Keeps the sandbox readouts in step while a slider is dragged; only the board
+    // section is re-ranked, so the drag survives.
     function syncSandbox() {
       gwOut.textContent = state.growthWeight.toFixed(2);
       csOut.textContent = '×' + state.curveScale.toFixed(2);
       formula.textContent = 'implied = curve(TVL) × odds × (1 + growth × ' + state.growthWeight.toFixed(2) + ') × maturity × chains';
       note.textContent = isSandboxed()
-        ? 'Sandbox on: the board below is re-ranked with your settings. The submitted board uses growth weight 0.50 and curve ×1.00.'
-        : 'The submitted board uses growth weight 0.50 and curve ×1.00.';
+        ? 'Sandbox on: the board below is re-ranked with your settings. Submitted: growth 0.50, curve ×1.00.'
+        : 'Submitted board: growth 0.50, curve ×1.00.';
     }
     gw.addEventListener('input', function () { state.growthWeight = parseFloat(gw.value); syncSandbox(); writeHash(); refreshBoard(); });
     cs.addEventListener('input', function () { state.curveScale = parseFloat(cs.value); syncSandbox(); writeHash(); refreshBoard(); });
@@ -270,8 +291,7 @@
       type: 'button', class: 'button', text: 'Reset to the submitted model',
       onclick: function () { state.growthWeight = MODEL.growth_weight; state.curveScale = MODEL.curve_scale; writeHash(); render(); }
     });
-    // The sandbox is the page's playable demo (the core mechanism you can touch), so it
-    // sits right under the formulas — before the validation that grades them.
+    // The sandbox sits under the formulas, before the validation that grades them.
     var sandbox = el('div', { class: 'sandbox' }, [
       el('p', { class: 'sandbox-title', text: 'Try the model' }),
       el('div', null, el('label', null, ['Growth weight ', gwOut]), gw),
@@ -280,7 +300,7 @@
     ]);
     return el('section', { class: 'panel', 'aria-label': 'How the value is worked out' },
       el('h2', { text: 'How the value is worked out' }),
-      el('p', { class: 'sub', text: 'Every number on this page comes from the snapshot alone. The curve and the odds are fitted on the protocols that already trade; the 50/50 blend is the forward-looking adjustment, not a fudge. No name is ever special-cased, and the sandbox re-runs it live.' }),
+      el('p', { class: 'sub', text: 'Every number on this page comes from the snapshot alone. The curve and the odds are fitted on the protocols that already trade; the 50/50 blend is the forward-looking adjustment. No name is ever special-cased, and the sandbox re-runs it live.' }),
       formula,
       curve,
       sandbox,
@@ -309,11 +329,15 @@
     return el('div', { class: 'controls' }, [
       search, cat, ch,
       el('label', { class: 'check' }, [wl, ' Watchlist only']),
-      el('div', { class: 'tabs', role: 'group', 'aria-label': 'Board or live tokens' }, [el('span', { class: 'pill', 'aria-hidden': 'true' }), pre, live])
+      el('div', { class: 'tabs', role: 'group', 'aria-label': 'Board or live tokens' }, [el('span', { class: 'pill', 'aria-hidden': 'true' }), pre, live]),
+      el('div', { class: 'export', role: 'group', 'aria-label': 'Download the visible board' }, [
+        el('button', { type: 'button', class: 'button', text: 'CSV', onclick: exportCSV }),
+        el('button', { type: 'button', class: 'button', text: 'JSON', onclick: exportJSON })
+      ])
     ]);
   }
 
-  // The top-8 strip, pump.fun style: the submitted ranking's own leaders, scrolling slowly.
+  // The top-8 strip: the submitted ranking's own leaders, scrolling slowly.
   function ticker() {
     var top = DATA.rows.slice().sort(function (a, b) { return a.rank - b.rank; }).slice(0, 8);
     var items = top.map(function (r) {
@@ -338,8 +362,7 @@
     var r = x.row;
     var m = liveModel();
     var v = impliedOf(r, m);
-    // The disc is gone: in its place, the top 5 by implied value as small bars, so the
-    // hero shows the race, not just the leader.
+    // The top 5 by implied value as small bars, so the hero shows the race, not just the leader.
     var top5 = list.slice().sort(function (a, b) { return impliedOf(b.row, m).implied - impliedOf(a.row, m).implied; }).slice(0, 5);
     var topImplied = top5.length ? impliedOf(top5[0].row, m).implied : 1;
     return el('section', {
@@ -369,7 +392,7 @@
     ]);
   }
 
-  // ---- custom dropdown (the native <select> list is the OS's, not the page's) -------------
+  // custom dropdown: the native <select> list is the OS's, not the page's
   var openSelect = null;
   function closeSelect() { if (openSelect) { openSelect.close(); openSelect = null; } }
   function customSelect(label, options, getCurrent, onPick) {
@@ -440,6 +463,7 @@
     var rows = shown.map(function (x, i) {
       var r = x.row;
       var growthCls = r.change_7d === null ? '' : (r.change_7d >= 0 ? 'pos' : 'neg');
+      var f = farmOf(x.live, r);
       return el('tr', {
         class: i === 0 ? 'top' : null,
         style: 'animation-delay: ' + Math.min(i, 14) * 14 + 'ms',
@@ -460,7 +484,8 @@
         el('td', { class: 'value num' }, [
           el('span', { text: fmtUsd(x.live.implied) }),
           el('span', { class: 'vbar', 'aria-hidden': 'true' }, el('i', { style: 'width:' + (maxImplied ? Math.round(x.live.implied / maxImplied * 100) : 0) + '%' })),
-          el('div', { class: 'sub', text: 'P25–P75 ' + fmtUsd(x.live.p25) + '–' + fmtUsd(x.live.p75) + ' · odds ' + Math.round(x.live.odds * 100) + '%' })
+          el('div', { class: 'sub', text: 'P25–P75 ' + fmtUsd(x.live.p25) + '–' + fmtUsd(x.live.p75) + ' · odds ' + Math.round(x.live.odds * 100) + '%' }),
+          el('span', { class: 'tag ' + (f.verdict === 'FARM' ? 'farm' : 'skip'), text: f.verdict + ' ' + fmtHour(f.perHour) })
         ]));
     });
     var table = el('table', { class: 'board' },
@@ -483,7 +508,9 @@
         el('button', { class: 'button primary', type: 'button', text: 'Clear filters', onclick: function () { state.q = ''; state.category = 'all'; state.chain = 'all'; state.watchlistOnly = false; writeHash(); render(); } })
       ]);
     }
-    var count = el('p', { class: 'count', text: list.length + ' of ' + DATA.rows.length + ' pre-token protocols' + (list.length > 60 ? ' — showing the first 60, narrow the filters to see more' : '') + (isSandboxed() ? ' — sandbox ranking' : '') });
+    var farmN = 0;
+    DATA.rows.forEach(function (rr) { if (farmOf(impliedOf(rr, liveModel()), rr).verdict === 'FARM') farmN++; });
+    var count = el('p', { class: 'count', text: list.length + ' of ' + DATA.rows.length + ' pre-token protocols · ' + farmN + ' of ' + DATA.rows.length + ' worth farming' + (list.length > 60 ? ' — showing the first 60, narrow the filters to see more' : '') + (isSandboxed() ? ' — sandbox ranking' : '') });
     return el('div', null, [wrap, count]);
   }
 
@@ -529,8 +556,7 @@
     ]);
   }
 
-  // The live-token rows open this: a reference view, not a ranking — a live protocol has a
-  // market price already, so there is no implied value for the model to work out.
+  // A live protocol has a market price already, so there is no implied value to work out.
   function liveDetailView() {
     var p = null;
     DATA.live.forEach(function (x) { if (x.slug === state.liveSelected) p = x; });
@@ -547,7 +573,7 @@
         el('div', null, [
           el('p', { class: 'eyebrow', text: 'Live token · set aside from the ranking' }),
           el('h1', { text: p.name }),
-          el('p', { class: 'lede', text: (p.category || 'A protocol') + ' on ' + chainSummary(p.chains) + '. It already has a token that trades, so the market has priced it — that price is the market\u2019s own value, not a model\u2019s guess.' })
+          el('p', { class: 'lede', text: (p.category || 'A protocol') + ' on ' + chainSummary(p.chains) + '. It already has a token that trades, so the market has priced it — that price is the market\u2019s own value.' })
         ]),
         el('div', { class: 'stat' }, [el('b', { class: 'num', text: fmtUsd(p.mcap_usd) }), el('span', { text: 'market cap' })])
       ]),
@@ -561,7 +587,7 @@
       ]),
       el('section', { class: 'panel', 'aria-label': 'Why this protocol is set aside' }, [
         el('h2', { text: 'Why it is set aside' }),
-        el('p', { class: 'sub', text: 'The board ranks only protocols that record no token yet. ' + p.name + ' already has one, and its market cap of ' + fmtUsd(p.mcap_usd) + ' is what traders will pay for it today — so there is nothing for the model to imply. It stays on the page as a reference, so the ranking can be checked against the market it excludes.' })
+        el('p', { class: 'sub', text: 'The board ranks only protocols that record no token yet. ' + p.name + ' already has one; its market cap of ' + fmtUsd(p.mcap_usd) + ' is what traders pay today, so there is nothing for the model to imply. It stays as a reference for the ranking.' })
       ])
     ]);
   }
@@ -576,6 +602,7 @@
       ]);
     }
     var v = impliedOf(r, liveModel());
+    var f = farmOf(v, r);
     var maxCurve = 0;
     DATA.rows.forEach(function (rr) { if (rr.curve_base_usd > maxCurve) maxCurve = rr.curve_base_usd; });
     function breakRow(label, value, barFrac, note) {
@@ -610,7 +637,7 @@
       ]),
       el('section', { class: 'panel', 'aria-label': 'How the implied value is built' }, [
         el('h2', { text: 'How the ' + fmtUsd(v.implied) + ' is built' }),
-        el('p', { class: 'sub', text: 'Each factor comes from this protocol\u2019s own record in the snapshot. The implied value is this entry\u2019s own claim, not a prediction that a token will launch.' }),
+        el('p', { class: 'sub', text: 'Each factor comes from this protocol\u2019s own record. The implied value is this entry\u2019s own claim, not a prediction a token will launch.' }),
         el('div', { class: 'breakdown' }, [
           breakRow('Size curve', fmtUsd(Math.round(v.curveBase)), Math.min(1, v.curveBase / maxCurve), 'TVL ' + fmtUsd(r.tvl_usd) + ' fitted on the tokens that already trade'),
           breakRow('Token odds', Math.round(v.odds * 100) + '%', v.odds, 'logistic on TVL, age and chains, blended 50/50 with the 0.272 long-run rate'),
@@ -621,7 +648,11 @@
       ]),
       el('section', { class: 'panel', 'aria-label': 'How to farm it' }, [
         el('h2', { text: 'How to farm it' }),
-        el('p', { class: 'sub', text: 'Six steps, each with what it costs and how long it takes. Never pay to claim, and claim only from the protocol\u2019s own page.' }),
+        el('p', { class: 'sub', text: 'Six steps with what each costs and how long it takes. Never pay to claim; claim only from the protocol\u2019s own page.' }),
+        el('p', { class: 'sub' }, [
+          el('span', { class: 'tag ' + (f.verdict === 'FARM' ? 'farm' : 'skip'), text: f.verdict }), ' ',
+          'Expected airdrop $' + Math.round(f.expected).toLocaleString('en-US') + ' − $' + f.cost.toFixed(2) + ' costs = $' + Math.round(f.net).toLocaleString('en-US') + ' net over ' + f.hours + 'h → ' + fmtHour(f.perHour) + '. Assumes 5% of the implied value reaches farmers; the hurdle is $25/h.'
+        ]),
         el('ol', { class: 'steps' }, steps)
       ])
     ]);
@@ -630,15 +661,13 @@
   function footer() {
     return el('footer', null, [
       el('p', { text: 'Source: DefiLlama\u2019s public protocol list, fetched ' + DATA.as_of + '. The snapshot is frozen: every run of this radar reads the same bytes.' }),
-      el('p', { text: 'An implied value is the entry\u2019s own claim about what a token would be worth if the protocol\u2019s record stayed as it is. It is not a prediction that a token will be issued, or when, and a protocol that records no token may still have one its record does not carry.' }),
+      el('p', { text: 'An implied value is the entry\u2019s own claim about what a token would be worth if the protocol\u2019s record stayed as it is. It is not a prediction that a token will be issued, or when.' }),
       el('p', { text: 'Model radar-3 · ' + DATA.rows.length + ' ranked rows · ' + DATA.watchlist_size + ' watchlist protocols covered.' })
     ]);
   }
 
-  // Re-ranks only the board section, leaving the controls and the sandbox untouched.
-  // Continuous inputs (search typing, slider drags) use this: a full render would destroy
-  // the control mid-interaction — a drag would die after its first tick, and typing would
-  // lose focus after its first character.
+  // Re-ranks only the board section, leaving controls and sandbox untouched: a full
+  // render would destroy a slider mid-drag or a search box mid-type.
   function refreshBoard() {
     var section = document.getElementById('boardSection');
     if (section) {
@@ -682,8 +711,7 @@
     positionPill(viewChanged);
   }
 
-  // Slides the tab pill under the active tab. Animated only on a view change (placed in the
-  // next frame, so the transition runs); on same-view re-renders it is set at once, still.
+  // Slides the tab pill under the active tab, animated only on a view change.
   function positionPill(animate) {
     var tabs = document.querySelector('.tabs');
     if (!tabs) return;
@@ -704,11 +732,9 @@
     if (openSelect && !openSelect.root.contains(e.target)) closeSelect();
   });
 
-  // The follow-the-mouse glow is gone on purpose: the radial light read as a smudge
-  // on the white panels. What the mouse does now is precise instead — every card,
-  // stat and row answers with a border and a lift, and every click still ripples.
-  // Click ripple: a ring spreads from the exact point of the tap, on every button,
-  // link, table row, card and control. Skipped when reduced motion is on.
+  // Click ripple: a ring spreads from the exact point of the tap. Skipped when
+  // reduced motion is on. The follow-the-mouse glow is gone on purpose: the radial
+  // light read as a smudge on the white panels.
   var reduceMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
   document.addEventListener('pointerdown', function (e) {
     if (reduceMotion) return;

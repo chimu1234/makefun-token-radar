@@ -166,6 +166,10 @@ table.board { width: 100%; border-collapse: collapse; margin-top: var(--step-4);
   display: inline-block; font-size: 11px; font-weight: 650;
   background: var(--amber-soft); color: var(--amber); border-radius: 999px; padding: 2px 8px; margin-left: 6px;
 }
+/* Farm verdict tags: FARM is white on green (6.3:1); SKIP is muted on white, bordered. */
+.tag.farm { background: var(--accent); color: var(--on-accent); margin-left: 0; }
+.tag.skip { background: var(--surface); color: var(--muted); border: 1px solid var(--border); margin-left: 0; }
+.export { display: inline-flex; gap: 6px; }
 .pos { color: var(--accent); }
 .neg { color: var(--negative); }
 .count { color: var(--muted); font-size: 13px; margin-top: var(--step-3); }
