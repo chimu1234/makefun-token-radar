@@ -266,19 +266,33 @@ footer p + p { margin-top: 6px; }
 .tick b { color: var(--ink); font-weight: 650; }
 
 .hero {
+  position: relative; overflow: hidden;
   display: flex; gap: var(--step-5); align-items: center; justify-content: space-between;
   background: var(--surface);
   border: 1px solid var(--border); border-left: 4px solid var(--accent);
   border-radius: var(--radius-panel); padding: var(--step-5); margin-top: var(--step-5);
   cursor: pointer; transition: transform .2s ease, box-shadow .25s ease;
 }
+.hero > * { position: relative; z-index: 1; }
+/* The radar is the entry's signature: faint signal rings with one slow sweep, tucked
+   behind the Top 5 list in the hero corner — a texture, not a chart (the big radar
+   disc was rejected). It never sits under text, and it stops under reduced motion. */
+.hero::after {
+  content: ""; position: absolute; right: -70px; top: -70px; width: 300px; height: 300px;
+  border-radius: 50%; pointer-events: none;
+  background:
+    repeating-radial-gradient(circle, rgba(11,110,70,.16) 0 1px, transparent 1px 38px),
+    conic-gradient(from 0deg, rgba(11,110,70,.30), transparent 80deg);
+  animation: sweep 9s linear infinite;
+}
+@keyframes sweep { to { transform: rotate(360deg); } }
 .hero:hover { transform: translateY(-2px); box-shadow: 0 10px 30px rgba(22,33,27,.18); }
 .hero:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
 .hero-tag { font-size: 12px; font-weight: 700; letter-spacing: .04em; text-transform: uppercase; color: var(--accent); margin-bottom: var(--step-2); }
 .hero h2 { font-size: 26px; }
 .hero-sub { color: var(--muted); margin-top: 4px; }
 .hero-value { margin-top: var(--step-3); }
-.hero-value b { font-size: 30px; font-weight: 700; letter-spacing: -0.02em; }
+.hero-value b { font-size: 44px; font-weight: 700; letter-spacing: -0.02em; }
 .hero-value span { font-size: 13px; color: var(--muted); margin-left: 8px; }
 .hero-meta { font-size: 13px; color: var(--muted); margin-top: 6px; }
 .mini { flex: none; width: 240px; display: grid; gap: 7px; }
@@ -324,7 +338,7 @@ footer p + p { margin-top: 6px; }
   .hero { flex-direction: column; align-items: flex-start; }
   .mini { width: 100%; }
   .hero h2 { font-size: 22px; }
-  .hero-value b { font-size: 26px; }
+  .hero-value b { font-size: 32px; }
 }
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { animation: none !important; transition: none !important; }
