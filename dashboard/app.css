@@ -150,6 +150,9 @@ a { color: var(--accent); }
 .check input { accent-color: var(--accent); }
 
 table.board { width: 100%; border-collapse: collapse; margin-top: var(--step-4); font-size: 14px; }
+/* The tables are wider than a phone: let the board section scroll sideways instead
+   of letting the page (overflow-x: clip) cut the last column off where no one can reach it. */
+#boardSection { overflow-x: auto; }
 .board th, .board td { text-align: left; padding: 10px 10px 10px 0; border-bottom: 1px solid var(--border); vertical-align: top; }
 .board th { color: var(--muted); font-size: 12px; font-weight: 600; }
 .board th .sort { background: none; border: 0; padding: 0; font: inherit; color: inherit; }
@@ -215,12 +218,16 @@ footer p + p { margin-top: 6px; }
   .shell { padding: var(--step-4) var(--step-4) var(--step-6); }
   h1 { font-size: 26px; }
   .break-row { grid-template-columns: 140px 1fr 76px; }
-  .board th:nth-child(4), .board td:nth-child(4) { display: none; }
+  /* The 4th column is Chains on the ranked board but TVL on the live table — the old
+     rule hid TVL on live. Scope it to the ranked board only; the live table keeps all
+     six columns and scrolls sideways (see #boardSection above). */
+  .board:not(.live) th:nth-child(4), .board:not(.live) td:nth-child(4) { display: none; }
 }
 
 /* ---- motion: entrance plays only when the view itself changes (tab / detail / first
-   load). Typing, filtering, sorting and sandbox drags re-render the same view, so they
-   stay still instead of replaying. render() adds .view-change to .shell for that. ---- */
+   load). Typing, filtering, sorting and sandbox drags only refresh the board section
+   (refreshBoard), never the shell — so the ticker, the controls and the rest of the page
+   stay exactly where they are instead of replaying. render() adds .view-change to .shell for that. ---- */
 @keyframes rise { from { opacity: 0; transform: translateY(8px); } }
 @keyframes rowIn { from { opacity: 0; transform: translateY(5px); } }
 @keyframes grow { from { width: 0; } }

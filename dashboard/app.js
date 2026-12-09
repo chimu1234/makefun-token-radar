@@ -206,6 +206,19 @@
         return true;
       });
   }
+  // The live table used to ignore every filter — it mapped over DATA.live raw, so
+  // picking a chain on the Live tab changed nothing and the whole page still
+  // re-rendered. It now filters with the same rules as the ranked board.
+  function visibleLive() {
+    var q = state.q.trim().toLowerCase();
+    return DATA.live.filter(function (p) {
+      if (state.watchlistOnly && !watchSet[p.slug]) return false;
+      if (state.category !== 'all' && (p.category || 'Other') !== state.category) return false;
+      if (state.chain !== 'all' && (p.chains || []).indexOf(state.chain) === -1) return false;
+      if (q && (p.name + ' ' + p.slug + ' ' + (p.category || '')).toLowerCase().indexOf(q) === -1) return false;
+      return true;
+    });
+  }
   function sortedRows(list) {
     var key = state.sort, dir = state.dir;
     return list.slice().sort(function (a, b) {
@@ -298,13 +311,13 @@
     var cat = customSelect('Filter by category',
       [{ value: 'all', label: 'All categories' }].concat(categories.map(function (c) { return { value: c, label: c }; })),
       function () { return state.category; },
-      function (v) { state.category = v; writeHash(); render(); });
+      function (v) { state.category = v; writeHash(); refreshBoard(); });
     var ch = customSelect('Filter by chain',
       [{ value: 'all', label: 'All chains' }].concat(chains.map(function (c) { return { value: c, label: c }; })),
       function () { return state.chain; },
-      function (v) { state.chain = v; writeHash(); render(); });
+      function (v) { state.chain = v; writeHash(); refreshBoard(); });
     var wl = el('input', { type: 'checkbox', checked: state.watchlistOnly ? 'checked' : null, 'aria-label': 'Watchlist only' });
-    wl.addEventListener('change', function () { state.watchlistOnly = wl.checked; writeHash(); render(); });
+    wl.addEventListener('change', function () { state.watchlistOnly = wl.checked; writeHash(); refreshBoard(); });
     var pre = el('button', { type: 'button', 'aria-pressed': state.tab === 'pre-token' ? 'true' : 'false', text: 'Pre-token', onclick: function () { state.tab = 'pre-token'; writeHash(); render(); } });
     var live = el('button', { type: 'button', 'aria-pressed': state.tab === 'live' ? 'true' : 'false', text: 'Live token', onclick: function () { state.tab = 'live'; writeHash(); render(); } });
     return el('div', { class: 'controls' }, [
@@ -413,7 +426,7 @@
       root.classList.remove('open');
       if (openSelect && openSelect.root === root) openSelect = null;
     }
-    function pick(value) { close(); onPick(value); }
+    function pick(value) { close(); onPick(value); sync(); }
     btn.addEventListener('click', function () { if (list.hidden) open(); else close(); });
     btn.addEventListener('keydown', function (e) {
       if (e.key === 'ArrowDown' || e.key === 'Enter' || e.key === ' ') { e.preventDefault(); open(); focusOpt(0); }
@@ -428,7 +441,7 @@
   function sortHeader(key, label) {
     return el('th', state.sort === key ? { 'aria-sort': state.dir < 0 ? 'descending' : 'ascending' } : null, el('button', {
       type: 'button', class: 'sort',
-      onclick: function () { if (state.sort === key) state.dir = -state.dir; else { state.sort = key; state.dir = key === 'name' ? 1 : -1; } writeHash(); render(); }
+      onclick: function () { if (state.sort === key) state.dir = -state.dir; else { state.sort = key; state.dir = key === 'name' ? 1 : -1; } writeHash(); refreshBoard(); }
     }, label, state.sort === key ? el('span', { class: state.dir < 0 ? 'caret desc' : 'caret asc', 'aria-hidden': 'true' }) : null));
   }
 
@@ -487,9 +500,10 @@
   }
 
   function liveTable() {
+    var list = visibleLive();
     var maxMcap = 0;
-    DATA.live.forEach(function (p) { if (p.mcap_usd > maxMcap) maxMcap = p.mcap_usd; });
-    var rows = DATA.live.map(function (p, i) {
+    list.forEach(function (p) { if (p.mcap_usd > maxMcap) maxMcap = p.mcap_usd; });
+    var rows = list.map(function (p, i) {
       var growthCls = p.change_7d === null ? '' : (p.change_7d >= 0 ? 'pos' : 'neg');
       return el('tr', {
         style: 'animation-delay: ' + Math.min(i, 14) * 14 + 'ms',
@@ -506,14 +520,24 @@
           el('span', { class: 'vbar', 'aria-hidden': 'true' }, el('i', { style: 'width:' + (maxMcap ? Math.round(p.mcap_usd / maxMcap * 100) : 0) + '%' }))
         ]));
     });
+    var table = el('table', { class: 'board live' },
+      el('thead', null, el('tr', null, [
+        el('th', { text: 'Protocol' }), el('th', { text: 'Category' }), el('th', { text: 'Chains' }),
+        el('th', { text: 'TVL' }), el('th', { text: '7d' }), el('th', { text: 'Market cap' })
+      ])),
+      el('tbody', null, rows));
+    var wrap = el('div', null, table);
+    if (list.length === 0) {
+      wrap = el('div', { class: 'empty' }, [
+        el('h2', { text: 'No live token matches that filter' }),
+        el('p', { text: 'Try a different search or clear the filters.' }),
+        el('button', { class: 'button primary', type: 'button', text: 'Clear filters', onclick: function () { state.q = ''; state.category = 'all'; state.chain = 'all'; state.watchlistOnly = false; writeHash(); render(); } })
+      ]);
+    }
+    var count = el('p', { class: 'count', text: list.length + ' of ' + DATA.live.length + ' live tokens' });
     return el('div', null, [
       el('p', { class: 'sub', text: 'These protocols already have a token that trades, so the board shows the market\u2019s own value — never a model\u2019s guess — and keeps them out of the ranking.' }),
-      el('table', { class: 'board' },
-        el('thead', null, el('tr', null, [
-          el('th', { text: 'Protocol' }), el('th', { text: 'Category' }), el('th', { text: 'Chains' }),
-          el('th', { text: 'TVL' }), el('th', { text: '7d' }), el('th', { text: 'Market cap' })
-        ])),
-        el('tbody', null, rows))
+      wrap, count
     ]);
   }
 
