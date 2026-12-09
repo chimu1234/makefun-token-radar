@@ -83,7 +83,7 @@ a { color: var(--accent); }
 }
 .lede { max-width: 68ch; color: var(--muted); margin-top: var(--step-3); font-size: 16px; }
 .lede strong { color: var(--ink); font-weight: 600; }
-.stats { display: flex; flex-wrap: wrap; gap: var(--step-3) var(--step-6); margin-top: var(--step-5); }
+.stats { display: flex; flex-wrap: wrap; gap: var(--step-3) var(--step-6); margin-top: var(--step-5); background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius-panel); padding: var(--step-4) var(--step-5); }
 .stat {
   background: var(--surface);
   border: 1px solid var(--border); border-radius: var(--radius-panel);
