@@ -337,7 +337,12 @@
     if (!list.length) return null;
     var x = list[0];
     var r = x.row;
-    var v = impliedOf(r, liveModel());
+    var m = liveModel();
+    var v = impliedOf(r, m);
+    // The disc is gone: in its place, the top 5 by implied value as small bars, so the
+    // hero shows the race, not just the leader.
+    var top5 = list.slice().sort(function (a, b) { return impliedOf(b.row, m).implied - impliedOf(a.row, m).implied; }).slice(0, 5);
+    var topImplied = top5.length ? impliedOf(top5[0].row, m).implied : 1;
     return el('section', {
       class: 'hero', tabindex: '0', role: 'button',
       'aria-label': 'Top pick: ' + r.name + ', implied value ' + fmtUsd(v.implied) + '. Open the detail view.',
@@ -351,7 +356,16 @@
         el('div', { class: 'hero-value' }, [el('b', { class: 'num', text: fmtUsd(v.implied) }), el('span', { text: 'implied value' })]),
         el('p', { class: 'hero-meta', text: 'TVL ' + fmtUsd(r.tvl_usd) + ' · 7d ' + fmtPct(r.change_7d) + ' · click for the breakdown and the farm plan' })
       ]),
-      el('div', { class: 'radar', 'aria-hidden': 'true' })
+      el('div', { class: 'mini', 'aria-hidden': 'true' }, [
+        el('p', { class: 'mini-label', text: 'Top 5 by implied value' })
+      ].concat(top5.map(function (y, i) {
+        var iv = impliedOf(y.row, m).implied;
+        return el('div', { class: 'mini-row' + (i === 0 ? ' top' : '') }, [
+          el('span', { class: 'mini-name', text: y.row.name }),
+          el('span', { class: 'mini-bar' }, [el('i', { style: 'width: ' + (iv / topImplied * 100).toFixed(1) + '%' })]),
+          el('span', { class: 'mini-val num', text: fmtUsd(iv) })
+        ]);
+      })))
     ]);
   }
 

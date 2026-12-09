@@ -246,7 +246,6 @@ footer p + p { margin-top: 6px; }
 /* ---- launch-terminal redesign (2026-12-09): pump.fun ticker, Raydium progress bar,
    Dexscreener stats strip, CoinList editorial hero — on the same calm light base. ---- */
 @keyframes tick { to { transform: translateX(-50%); } }
-@keyframes sweep { to { transform: rotate(360deg); } }
 .ticker {
   overflow: hidden; margin-top: var(--step-5); padding: 9px 0;
   border-top: 1px solid var(--border); border-bottom: 1px solid var(--border);
@@ -273,23 +272,16 @@ footer p + p { margin-top: 6px; }
 .hero-value b { font-size: 30px; font-weight: 700; letter-spacing: -0.02em; }
 .hero-value span { font-size: 13px; color: var(--muted); margin-left: 8px; }
 .hero-meta { font-size: 13px; color: var(--muted); margin-top: 6px; }
-.radar {
-  flex: none; width: 96px; height: 96px; border-radius: 50%; position: relative; overflow: hidden;
-  border: 1px solid var(--border);
-  background:
-    repeating-radial-gradient(circle at 50% 50%, transparent 0 22px, var(--border) 22px 23px),
-    radial-gradient(circle at 50% 50%, var(--surface) 0%, var(--accent-soft) 100%);
-}
-.radar::before {
-  content: ''; position: absolute; inset: 0; border-radius: 50%;
-  background: conic-gradient(from 0deg, rgba(14,122,95,.4), transparent 90deg);
-  animation: sweep 4s linear infinite;
-}
-.radar::after {
-  content: ''; position: absolute; width: 7px; height: 7px; border-radius: 50%;
-  background: var(--accent); top: 30%; left: 62%;
-  box-shadow: 0 0 0 4px rgba(14,122,95,.18);
-}
+.mini { flex: none; width: 240px; display: grid; gap: 7px; }
+.mini-label { font-size: 11px; font-weight: 700; letter-spacing: .05em; text-transform: uppercase; color: var(--muted); }
+.mini-row { display: grid; grid-template-columns: 92px 1fr 62px; align-items: center; gap: 8px; font-size: 12px; }
+.mini-name { color: var(--muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.mini-row.top .mini-name { color: var(--ink); font-weight: 700; }
+.mini-bar { height: 6px; background: var(--surface-soft); border: 1px solid var(--border); border-radius: 999px; overflow: hidden; }
+.mini-bar i { display: block; height: 100%; background: var(--accent); opacity: .55; }
+.mini-row.top .mini-bar i { opacity: 1; }
+.mini-val { text-align: right; }
+.shell.view-change .mini-bar i { animation: grow .5s cubic-bezier(.2,.7,.3,1) backwards; }
 
 .cat-dot { display: inline-block; width: 8px; height: 8px; border-radius: 50%; vertical-align: 1px; }
 .vbar { display: block; height: 3px; background: var(--surface-soft); border: 1px solid var(--border); border-radius: 999px; margin-top: 5px; overflow: hidden; }
@@ -321,7 +313,7 @@ footer p + p { margin-top: 6px; }
 .select-opt[aria-selected="true"] { color: var(--accent); font-weight: 700; }
 @media (max-width: 720px) {
   .hero { flex-direction: column; align-items: flex-start; }
-  .radar { width: 72px; height: 72px; }
+  .mini { width: 100%; }
   .hero h2 { font-size: 22px; }
   .hero-value b { font-size: 26px; }
 }
