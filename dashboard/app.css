@@ -109,16 +109,17 @@ a { color: var(--accent); }
 .panel h2 { margin-bottom: var(--step-2); }
 .panel .sub { color: var(--muted); max-width: 72ch; }
 .formula {
-  font-family: var(--font-num); font-size: 13px; background: var(--surface-soft);
+  font-family: var(--font-num); font-size: 14px; background: var(--surface-soft);
   border: 1px solid var(--border); border-radius: var(--radius-control);
   padding: var(--step-3) var(--step-4); margin-top: var(--step-4); overflow-x: auto; white-space: nowrap;
 }
-.mult-table { width: 100%; border-collapse: collapse; margin-top: var(--step-4); font-size: 13.5px; }
+.mult-table { width: 100%; border-collapse: collapse; margin-top: var(--step-4); font-size: 15px; }
 .mult-table th, .mult-table td { text-align: left; padding: 6px 10px 6px 0; border-bottom: 1px solid var(--border); }
-.mult-table th { color: var(--muted); font-weight: 600; font-size: 12px; }
-.mult-table td:last-child, .mult-table th:last-child { text-align: right; }
+.mult-table th { color: var(--muted); font-weight: 600; font-size: 13px; }
+.mult-table td:first-child { font-weight: 600; }
+.mult-table td:last-child, .mult-table th:last-child { text-align: right; font-weight: 650; }
 .sandbox { display: flex; flex-wrap: wrap; gap: var(--step-5); margin-top: var(--step-4); }
-.sandbox label { display: block; font-size: 13px; color: var(--muted); margin-bottom: 6px; }
+.sandbox label { display: block; font-size: 14px; color: var(--muted); margin-bottom: 6px; }
 .sandbox output { font-family: var(--font-num); color: var(--ink); }
 .sandbox input[type="range"] { width: 220px; accent-color: var(--accent); }
 .note { font-size: 13px; color: var(--muted); margin-top: var(--step-4); }
@@ -217,6 +218,8 @@ footer p + p { margin-top: 6px; }
 @media (max-width: 720px) {
   .shell { padding: var(--step-4) var(--step-4) var(--step-6); }
   h1 { font-size: 26px; }
+  .mult-table { font-size: 16px; }
+  .formula { font-size: 15px; }
   .break-row { grid-template-columns: 140px 1fr 76px; }
   /* The 4th column is Chains on the ranked board but TVL on the live table — the old
      rule hid TVL on live. Scope it to the ranked board only; the live table keeps all
