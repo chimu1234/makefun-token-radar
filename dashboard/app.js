@@ -54,7 +54,7 @@
   function catColor(c) {
     var s = (c || '').toLowerCase();
     for (var i = 0; i < CAT_COLORS.length; i++) if (s.indexOf(CAT_COLORS[i][0]) !== -1) return CAT_COLORS[i][1];
-    return '#8ba393';
+    return '#a2b7aa';
   }
   function ageDays(asOf, listedAt) {
     if (!listedAt) return null;
