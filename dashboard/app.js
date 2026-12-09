@@ -236,6 +236,17 @@
   }
 
   // ---- views ------------------------------------------------------------------------------
+  // The scope strip lives below the hero, not in the header: the first screen's flow
+  // is question (H1) → answer (hero value), and the scope numbers come right after
+  // the answer instead of standing between the question and it.
+  function stats() {
+    return el('div', { class: 'stats' }, [
+      el('div', { class: 'stat' }, el('b', { class: 'num', text: String(DATA.rows.length) }), el('span', { text: 'protocols ranked' })),
+      el('div', { class: 'stat' }, el('b', { class: 'num', text: String(DATA.watchlist_size) }), el('span', { text: 'on the watchlist' })),
+      el('div', { class: 'stat' }, el('b', { class: 'num', text: String(DATA.early_size) }), el('span', { text: 'early finds below the floor' })),
+      el('div', { class: 'stat' }, el('b', { class: 'num', text: String(DATA.live_size) }), el('span', { text: 'live tokens set aside' }))
+    ]);
+  }
   function header() {
     return el('header', null,
       el('p', { class: 'eyebrow', text: 'Token launch radar, snapshot ' + DATA.as_of }),
@@ -246,12 +257,6 @@
         ' by what its launch would be worth if its record stayed as it is — TVL, seven-day growth, how long it has run without a token, and how many chains it runs on. ',
         el('strong', { text: 'The implied value is this entry\u2019s own claim' }),
         ', never the protocol\u2019s and never a prediction that a token will launch.'
-      ]),
-      el('div', { class: 'stats' }, [
-        el('div', { class: 'stat' }, el('b', { class: 'num', text: String(DATA.rows.length) }), el('span', { text: 'protocols ranked' })),
-        el('div', { class: 'stat' }, el('b', { class: 'num', text: String(DATA.watchlist_size) }), el('span', { text: 'on the watchlist' })),
-        el('div', { class: 'stat' }, el('b', { class: 'num', text: String(DATA.early_size) }), el('span', { text: 'early finds below the floor' })),
-        el('div', { class: 'stat' }, el('b', { class: 'num', text: String(DATA.live_size) }), el('span', { text: 'live tokens set aside' }))
       ])
     );
   }
@@ -687,6 +692,7 @@
     } else {
       shell.appendChild(ticker());
       shell.appendChild(el('div', { id: 'heroSlot' }, heroCard()));
+      shell.appendChild(stats());
       shell.appendChild(modelPanel());
       shell.appendChild(controls());
       shell.appendChild(el('div', { id: 'boardSection' }, state.tab === 'live' ? liveTable() : boardTable()));
