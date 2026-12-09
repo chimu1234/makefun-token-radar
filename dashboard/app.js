@@ -209,7 +209,7 @@
   // ---- views ------------------------------------------------------------------------------
   function header() {
     return el('header', null,
-      el('p', { class: 'eyebrow', text: 'Token launch radar · snapshot ' + DATA.as_of }),
+      el('p', { class: 'eyebrow', text: 'Token launch radar, snapshot ' + DATA.as_of }),
       el('h1', { text: 'Which protocol\u2019s token would be worth the most?' }),
       el('p', { class: 'lede' }, [
         'The board ranks every protocol in the snapshot that ',
@@ -287,10 +287,10 @@
   }
 
   function sortHeader(key, label) {
-    return el('th', null, el('button', {
+    return el('th', state.sort === key ? { 'aria-sort': state.dir < 0 ? 'descending' : 'ascending' } : null, el('button', {
       type: 'button', class: 'sort',
       onclick: function () { if (state.sort === key) state.dir = -state.dir; else { state.sort = key; state.dir = key === 'name' ? 1 : -1; } writeHash(); render(); }
-    }, label, state.sort === key ? el('span', { 'aria-hidden': 'true', text: state.dir < 0 ? ' ↓' : ' ↑' }) : null));
+    }, label, state.sort === key ? el('span', { class: state.dir < 0 ? 'caret desc' : 'caret asc', 'aria-hidden': 'true' }) : null));
   }
 
   function boardTable() {
@@ -306,7 +306,7 @@
         el('td', { class: 'rank num', text: String(isSandboxed() ? i + 1 : r.rank) }),
         el('td', null, [
           el('span', { class: 'name', text: r.name }),
-          watchSet[r.slug] ? el('span', { class: 'tag', text: 'WATCHLIST' }) : null,
+          watchSet[r.slug] ? el('span', { class: 'tag', text: 'Watchlist' }) : null,
           el('div', { class: 'sub', text: r.slug })
         ]),
         el('td', { text: r.category || '—' }),
@@ -387,10 +387,10 @@
       return el('li', null, el('p', { text: s }));
     });
     return el('div', null, [
-      el('button', { class: 'back', type: 'button', text: '← Back to the board', onclick: function () { state.selected = null; writeHash(); render(); } }),
+      el('button', { class: 'back', type: 'button', text: 'Back to the board', onclick: function () { state.selected = null; writeHash(); render(); } }),
       el('div', { class: 'detail-head' }, [
         el('div', null, [
-          el('p', { class: 'eyebrow', text: 'Rank ' + r.rank + ' of ' + DATA.rows.length + (watchSet[r.slug] ? ' · on the watchlist' : '') }),
+          el('p', { class: 'eyebrow', text: 'Rank ' + r.rank + ' of ' + DATA.rows.length + (watchSet[r.slug] ? ', on the watchlist' : '') }),
           el('h1', { text: r.name }),
           el('p', { class: 'lede', text: (r.category || 'A protocol') + ' on ' + chainSummary(r.chains) + '. It records no token, so its launch — if one ever comes — is still to be priced.' })
         ]),

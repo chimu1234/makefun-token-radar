@@ -1,3 +1,4 @@
+/* Hallmark · theme: none — existing system, polish only · pre-emit critique: P4 H4 E4 S5 R4 V3 · weakest: V, Operate table kept deliberately */
 /* Token Radar's plain theme. One calm palette, two radii, two families; everything else is
    spacing, a hairline and a type step. Clean Asian aesthetic: generous negative space, one focal
    point per view, soft light, muted teal as the only accent. */
@@ -10,8 +11,9 @@
   --border: #ddd9cc;
   --accent: #0e7a5f;
   --accent-soft: #e3efe9;
-  --amber: #a86f14;
+  --amber: #8a5c0e;
   --amber-soft: #f6ecd4;
+  --on-accent: #ffffff;
   --negative: #b23b2e;
   --radius-control: 8px;
   --radius-panel: 14px;
@@ -27,7 +29,8 @@
 }
 
 * { box-sizing: border-box; }
-html { color-scheme: light; }
+html { color-scheme: light; scrollbar-color: var(--border) transparent; }
+html, body { overflow-x: clip; }
 body {
   margin: 0;
   background: var(--canvas);
@@ -50,22 +53,24 @@ a { color: var(--accent); }
 }
 .skip:focus { left: var(--step-4); top: var(--step-4); }
 :focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+::selection { background: var(--accent-soft); color: var(--ink); }
 
 .shell { max-width: 1180px; margin: 0 auto; padding: var(--step-5) var(--step-6) var(--step-7); }
 .eyebrow {
   margin: 0 0 var(--step-2);
-  font-size: 12px; font-weight: 650; letter-spacing: 0.12em; text-transform: uppercase;
-  color: var(--accent);
+  font-size: 13px; font-weight: 600;
+  color: var(--muted);
 }
 .lede { max-width: 68ch; color: var(--muted); margin-top: var(--step-3); font-size: 16px; }
 .lede strong { color: var(--ink); font-weight: 600; }
-.stats { display: flex; flex-wrap: wrap; gap: var(--step-2); margin-top: var(--step-5); }
+.stats { display: flex; flex-wrap: wrap; gap: var(--step-3) var(--step-6); margin-top: var(--step-5); }
 .stat {
   background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius-panel);
   padding: var(--step-3) var(--step-4); min-width: 132px;
 }
 .stat b { display: block; font-size: 22px; font-weight: 650; letter-spacing: -0.02em; }
 .stat span { font-size: 12px; color: var(--muted); }
+.stats .stat { background: none; border: 0; border-radius: 0; padding: 0; min-width: 0; }
 
 .panel {
   background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius-panel);
@@ -80,7 +85,7 @@ a { color: var(--accent); }
 }
 .mult-table { width: 100%; border-collapse: collapse; margin-top: var(--step-4); font-size: 13.5px; }
 .mult-table th, .mult-table td { text-align: left; padding: 6px 10px 6px 0; border-bottom: 1px solid var(--border); }
-.mult-table th { color: var(--muted); font-weight: 600; font-size: 12px; text-transform: uppercase; letter-spacing: 0.05em; }
+.mult-table th { color: var(--muted); font-weight: 600; font-size: 12px; }
 .mult-table td:last-child, .mult-table th:last-child { text-align: right; }
 .sandbox { display: flex; flex-wrap: wrap; gap: var(--step-5); margin-top: var(--step-4); }
 .sandbox label { display: block; font-size: 13px; color: var(--muted); margin-bottom: 6px; }
@@ -101,23 +106,29 @@ a { color: var(--accent); }
 .tabs button {
   background: var(--surface); border: 0; padding: 9px var(--step-4); font-weight: 600;
 }
-.tabs button[aria-pressed="true"] { background: var(--accent); color: #fff; }
+.tabs button[aria-pressed="true"] { background: var(--accent); color: var(--on-accent); }
 .check { display: inline-flex; align-items: center; gap: 6px; font-size: 14px; color: var(--muted); }
 .check input { accent-color: var(--accent); }
 
 table.board { width: 100%; border-collapse: collapse; margin-top: var(--step-4); font-size: 14px; }
 .board th, .board td { text-align: left; padding: 10px 10px 10px 0; border-bottom: 1px solid var(--border); vertical-align: top; }
-.board th { color: var(--muted); font-size: 12px; text-transform: uppercase; letter-spacing: 0.05em; font-weight: 600; }
-.board th .sort { background: none; border: 0; padding: 0; font: inherit; color: inherit; text-transform: inherit; letter-spacing: inherit; }
+.board th { color: var(--muted); font-size: 12px; font-weight: 600; }
+.board th .sort { background: none; border: 0; padding: 0; font: inherit; color: inherit; }
+.board th .caret { display: inline-block; width: 0; height: 0; margin-left: 4px; vertical-align: middle; border-left: 4px solid transparent; border-right: 4px solid transparent; }
+.board th .caret.desc { border-top: 5px solid currentColor; }
+.board th .caret.asc { border-bottom: 5px solid currentColor; }
 .board tbody tr { cursor: pointer; }
-.board tbody tr:hover { background: var(--surface-soft); }
+@media (hover: hover) {
+  .board tbody tr:hover { background: var(--surface-soft); }
+  .board th .sort:hover { color: var(--ink); }
+}
 .board td.rank { font-family: var(--font-num); color: var(--muted); width: 52px; }
 .board td.value { font-family: var(--font-num); font-weight: 650; white-space: nowrap; }
 .board td.tvl, .board td.growth, .board td.age { font-family: var(--font-num); white-space: nowrap; }
 .board .name { font-weight: 600; }
 .board .sub { font-size: 12.5px; color: var(--muted); font-weight: 400; }
 .tag {
-  display: inline-block; font-size: 11px; font-weight: 650; letter-spacing: 0.04em;
+  display: inline-block; font-size: 11px; font-weight: 650;
   background: var(--amber-soft); color: var(--amber); border-radius: 999px; padding: 2px 8px; margin-left: 6px;
 }
 .pos { color: var(--accent); }
@@ -128,7 +139,8 @@ table.board { width: 100%; border-collapse: collapse; margin-top: var(--step-4);
   background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius-control);
   padding: 9px var(--step-4); font-weight: 600;
 }
-.button.primary { background: var(--accent); border-color: var(--accent); color: #fff; }
+.button:active, .tabs button:active { opacity: 0.8; }
+.button.primary { background: var(--accent); border-color: var(--accent); color: var(--on-accent); }
 
 .detail-head { display: flex; flex-wrap: wrap; gap: var(--step-4); align-items: baseline; justify-content: space-between; }
 .back { background: none; border: 0; color: var(--accent); font-weight: 600; padding: 0; margin-bottom: var(--step-3); }
@@ -137,10 +149,11 @@ table.board { width: 100%; border-collapse: collapse; margin-top: var(--step-4);
 .fact b { display: block; font-size: 16px; font-weight: 650; margin-top: 2px; }
 .fact span { font-size: 12px; color: var(--muted); }
 .breakdown { margin-top: var(--step-4); }
-.break-row { display: grid; grid-template-columns: 170px 1fr 90px; gap: var(--step-3); align-items: center; padding: 7px 0; border-bottom: 1px solid var(--border); font-size: 14px; }
+.break-row { display: grid; grid-template-columns: 200px 1fr 90px; gap: var(--step-3); align-items: center; padding: 7px 0; border-bottom: 1px solid var(--border); font-size: 14px; }
 .break-row .bar { height: 8px; background: var(--surface-soft); border: 1px solid var(--border); border-radius: 999px; overflow: hidden; }
 .break-row .bar i { display: block; height: 100%; background: var(--accent); }
 .break-row .val { font-family: var(--font-num); text-align: right; white-space: nowrap; }
+.break-row .sub { font-size: 12.5px; color: var(--muted); }
 .steps { list-style: none; margin: var(--step-3) 0 0; padding: 0; counter-reset: step; }
 .steps li {
   counter-increment: step; position: relative; padding: 0 0 var(--step-4) 44px;
@@ -149,7 +162,7 @@ table.board { width: 100%; border-collapse: collapse; margin-top: var(--step-4);
 .steps li:last-child { border-left-color: transparent; padding-bottom: 0; }
 .steps li::before {
   content: counter(step); position: absolute; left: -15px; top: -1px; width: 28px; height: 28px;
-  border-radius: 50%; background: var(--accent); color: #fff; font-size: 13px; font-weight: 650;
+  border-radius: 50%; background: var(--accent); color: var(--on-accent); font-size: 13px; font-weight: 650;
   display: flex; align-items: center; justify-content: center;
 }
 .steps li p { margin: 0; }
@@ -159,6 +172,6 @@ footer p + p { margin-top: 6px; }
 @media (max-width: 720px) {
   .shell { padding: var(--step-4) var(--step-4) var(--step-6); }
   h1 { font-size: 26px; }
-  .break-row { grid-template-columns: 120px 1fr 76px; }
+  .break-row { grid-template-columns: 140px 1fr 76px; }
   .board th:nth-child(4), .board td:nth-child(4) { display: none; }
 }
