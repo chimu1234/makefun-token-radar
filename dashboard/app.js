@@ -287,18 +287,22 @@
       type: 'button', class: 'button', text: 'Reset to the submitted model',
       onclick: function () { state.growthWeight = MODEL.growth_weight; state.multipleScale = MODEL.multiple_scale; writeHash(); render(); }
     });
+    // The sandbox is the page's playable demo (the core mechanism you can touch), so it
+    // sits right under the formula — before the multiples table that explains its inputs.
+    var sandbox = el('div', { class: 'sandbox' }, [
+      el('p', { class: 'sandbox-title', text: 'Try the model' }),
+      el('div', null, el('label', null, ['Growth weight ', gwOut]), gw),
+      el('div', null, el('label', null, ['Category multiples ', msOut]), ms),
+      el('div', null, el('label', { text: ' ' }), reset)
+    ]);
     return el('section', { class: 'panel', 'aria-label': 'How the value is worked out' },
       el('h2', { text: 'How the value is worked out' }),
-      el('p', { class: 'sub', text: 'Every number on this page comes from the snapshot alone. No protocol name is ever special-cased: the same formula scores every row, and the sandbox below re-runs it live.' }),
+      el('p', { class: 'sub', text: 'Every number on this page comes from the snapshot alone. No protocol name is ever special-cased: the same formula scores every row, and the sandbox re-runs it live.' }),
       formula,
+      sandbox,
       el('table', { class: 'mult-table' },
         el('thead', null, el('tr', null, el('th', { text: 'Category' }), el('th', { text: 'Why this multiple' }), el('th', { text: 'Multiple' }))),
         el('tbody', null, rows)),
-      el('div', { class: 'sandbox' }, [
-        el('div', null, el('label', null, ['Growth weight ', gwOut]), gw),
-        el('div', null, el('label', null, ['Category multiples ', msOut]), ms),
-        el('div', null, el('label', { text: ' ' }), reset)
-      ]),
       note
     );
   }
