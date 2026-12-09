@@ -108,11 +108,6 @@ a { color: var(--accent); }
   border: 1px solid var(--border); border-radius: var(--radius-control);
   padding: var(--step-3) var(--step-4); margin-top: var(--step-4); overflow-x: auto; white-space: nowrap;
 }
-.mult-table { width: 100%; border-collapse: collapse; margin-top: var(--step-4); font-size: 15px; }
-.mult-table th, .mult-table td { text-align: left; padding: 6px 10px 6px 0; border-bottom: 1px solid var(--border); }
-.mult-table th { color: var(--muted); font-weight: 600; font-size: 13px; }
-.mult-table td:first-child { font-weight: 600; }
-.mult-table td:last-child, .mult-table th:last-child { text-align: right; font-weight: 650; }
 .sandbox { display: flex; flex-wrap: wrap; gap: var(--step-2) var(--step-5); margin-top: var(--step-4); background: var(--surface-soft); border: 1px solid var(--border); border-radius: var(--radius-control); padding: var(--step-4); }
 .sandbox-title { flex: 1 1 100%; margin: 0; font-size: 13px; font-weight: 700; letter-spacing: .04em; text-transform: uppercase; color: var(--accent); }
 .sandbox label { display: block; font-size: 14px; color: var(--muted); margin-bottom: 6px; }
@@ -163,6 +158,7 @@ table.board { width: 100%; border-collapse: collapse; margin-top: var(--step-4);
 }
 .board td.rank { font-family: var(--font-num); color: var(--muted); width: 52px; }
 .board td.value { font-family: var(--font-num); font-weight: 650; white-space: nowrap; }
+.board td.value .sub { white-space: normal; }
 .board td.tvl, .board td.growth, .board td.age { font-family: var(--font-num); white-space: nowrap; }
 .board .name { font-weight: 600; }
 .board .sub { font-size: 12.5px; color: var(--muted); font-weight: 400; }
@@ -214,7 +210,6 @@ footer p + p { margin-top: 6px; }
 @media (max-width: 720px) {
   .shell { padding: var(--step-4) var(--step-4) var(--step-6); }
   h1 { font-size: 30px; }
-  .mult-table { font-size: 16px; }
   .formula { font-size: 15px; }
   .break-row { grid-template-columns: 140px 1fr 76px; }
   /* The 4th column is Chains on the ranked board but TVL on the live table — the old
