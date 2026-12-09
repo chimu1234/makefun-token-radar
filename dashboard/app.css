@@ -1,4 +1,6 @@
-/* Hallmark · theme: none — existing system, polish only · pre-emit critique: P4 H4 E4 S5 R4 V3 · weakest: V, Operate table kept deliberately */
+/* Hallmark · theme: none — existing system, launch-terminal redesign 2026-12-09 (pump.fun ticker,
+   Raydium progress bar, Dexscreener density, CoinList hero) on the calm light base · pre-emit
+   critique: P4 H4 E4 S5 R4 V3 · weakest: V, Operate table kept deliberately */
 /* Token Radar's plain theme. One calm palette, two radii, two families; everything else is
    spacing, a hairline and a type step. Clean Asian aesthetic: generous negative space, one focal
    point per view, soft light, muted teal as the only accent. */
@@ -98,6 +100,7 @@ a { color: var(--accent); }
 .controls {
   display: flex; flex-wrap: wrap; gap: var(--step-2); align-items: center;
   margin-top: var(--step-5);
+  position: relative; z-index: 5;
 }
 .controls input[type="search"], .controls select {
   background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius-control);
@@ -195,18 +198,99 @@ footer p + p { margin-top: 6px; }
 @keyframes rise { from { opacity: 0; transform: translateY(8px); } }
 @keyframes rowIn { from { opacity: 0; transform: translateY(5px); } }
 @keyframes grow { from { width: 0; } }
-.shell.view-change > * { animation: rise .3s cubic-bezier(.2,.7,.3,1) both; }
+.shell.view-change > * { animation: rise .3s cubic-bezier(.2,.7,.3,1) backwards; }
 .shell.view-change > *:nth-child(2) { animation-delay: 50ms; }
 .shell.view-change > *:nth-child(3) { animation-delay: 100ms; }
 .shell.view-change > *:nth-child(4) { animation-delay: 150ms; }
-.shell.view-change .board tbody tr { animation: rowIn .32s ease both; }
-.shell.view-change .facts > * { animation: rise .3s cubic-bezier(.2,.7,.3,1) both; }
+.shell.view-change .board tbody tr { animation: rowIn .32s ease backwards; }
+.shell.view-change .facts > * { animation: rise .3s cubic-bezier(.2,.7,.3,1) backwards; }
 .shell.view-change .facts > *:nth-child(2) { animation-delay: 40ms; }
 .shell.view-change .facts > *:nth-child(3) { animation-delay: 80ms; }
 .shell.view-change .facts > *:nth-child(4) { animation-delay: 120ms; }
 .shell.view-change .facts > *:nth-child(5) { animation-delay: 160ms; }
 .shell.view-change .facts > *:nth-child(6) { animation-delay: 200ms; }
-.shell.view-change .break-row .bar i { animation: grow .55s cubic-bezier(.2,.7,.3,1) both; }
+.shell.view-change .break-row .bar i { animation: grow .55s cubic-bezier(.2,.7,.3,1) backwards; }
+/* ---- launch-terminal redesign (2026-12-09): pump.fun ticker, Raydium progress bar,
+   Dexscreener stats strip, CoinList editorial hero — on the same calm light base. ---- */
+@keyframes tick { to { transform: translateX(-50%); } }
+@keyframes sweep { to { transform: rotate(360deg); } }
+.ticker {
+  overflow: hidden; margin-top: var(--step-5); padding: 9px 0;
+  border-top: 1px solid var(--border); border-bottom: 1px solid var(--border);
+  mask-image: linear-gradient(90deg, transparent, #000 8%, #000 92%, transparent);
+}
+.ticker-track { display: inline-flex; white-space: nowrap; animation: tick 36s linear infinite; will-change: transform; }
+.ticker:hover .ticker-track { animation-play-state: paused; }
+.tick { padding-right: 36px; font-size: 13.5px; color: var(--muted); }
+.tick b { color: var(--ink); font-weight: 650; }
+
+.hero {
+  display: flex; gap: var(--step-5); align-items: center; justify-content: space-between;
+  background: var(--surface); border: 1px solid var(--border); border-left: 4px solid var(--accent);
+  border-radius: var(--radius-panel); padding: var(--step-5); margin-top: var(--step-5);
+  cursor: pointer; transition: transform .2s ease, box-shadow .25s ease;
+}
+.hero:hover { transform: translateY(-2px); box-shadow: 0 10px 30px rgba(28,36,32,.09); }
+.hero:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+.hero-tag { font-size: 12px; font-weight: 700; letter-spacing: .04em; text-transform: uppercase; color: var(--accent); margin-bottom: var(--step-2); }
+.hero h2 { font-size: 26px; }
+.hero-sub { color: var(--muted); margin-top: 4px; }
+.hero-value { margin-top: var(--step-3); }
+.hero-value b { font-size: 30px; font-weight: 700; letter-spacing: -0.02em; }
+.hero-value span { font-size: 13px; color: var(--muted); margin-left: 8px; }
+.hero-meta { font-size: 13px; color: var(--muted); margin-top: 6px; }
+.radar {
+  flex: none; width: 96px; height: 96px; border-radius: 50%; position: relative; overflow: hidden;
+  border: 1px solid var(--border);
+  background:
+    repeating-radial-gradient(circle at 50% 50%, transparent 0 22px, var(--border) 22px 23px),
+    radial-gradient(circle at 50% 50%, var(--surface) 0%, var(--accent-soft) 100%);
+}
+.radar::before {
+  content: ''; position: absolute; inset: 0; border-radius: 50%;
+  background: conic-gradient(from 0deg, rgba(14,122,95,.4), transparent 90deg);
+  animation: sweep 4s linear infinite;
+}
+.radar::after {
+  content: ''; position: absolute; width: 7px; height: 7px; border-radius: 50%;
+  background: var(--accent); top: 30%; left: 62%;
+  box-shadow: 0 0 0 4px rgba(14,122,95,.18);
+}
+
+.cat-dot { display: inline-block; width: 8px; height: 8px; border-radius: 50%; vertical-align: 1px; }
+.vbar { display: block; height: 3px; background: var(--surface-soft); border: 1px solid var(--border); border-radius: 999px; margin-top: 5px; overflow: hidden; }
+.vbar i { display: block; height: 100%; background: var(--accent); }
+.shell.view-change .vbar i { animation: grow .5s cubic-bezier(.2,.7,.3,1) backwards; }
+.board tbody tr.top { background: var(--accent-soft); }
+.board tbody tr.top:hover { background: #d9ebe2; }
+.board tbody tr:nth-child(-n+3) td.rank { font-weight: 700; color: var(--ink); }
+.board tbody tr.top td.rank { color: var(--accent); }
+
+.select { position: relative; }
+.select-btn {
+  background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius-control);
+  padding: 9px 12px; min-height: 40px; display: inline-flex; align-items: center; gap: 10px; font-weight: 600;
+  transition: border-color .15s ease, box-shadow .15s ease, transform .15s ease;
+}
+.select-btn:hover { transform: translateY(-1px); }
+.select-btn .chev { width: 0; height: 0; border-left: 5px solid transparent; border-right: 5px solid transparent; border-top: 6px solid var(--muted); transition: transform .2s ease; }
+.select.open .select-btn { border-color: var(--accent); box-shadow: 0 0 0 3px var(--accent-soft); }
+.select.open .chev { transform: rotate(180deg); }
+.select-list {
+  position: absolute; z-index: 30; top: calc(100% + 6px); left: 0; min-width: 100%; max-height: 280px; overflow-y: auto;
+  background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius-control);
+  box-shadow: 0 12px 32px rgba(28,36,32,.14); padding: 4px;
+  animation: rise .18s ease backwards;
+}
+.select-opt { display: block; width: 100%; text-align: left; background: none; border: 0; padding: 8px 10px; border-radius: 6px; font-weight: 500; }
+.select-opt:hover, .select-opt:focus-visible { background: var(--surface-soft); }
+.select-opt[aria-selected="true"] { color: var(--accent); font-weight: 700; }
+@media (max-width: 720px) {
+  .hero { flex-direction: column; align-items: flex-start; }
+  .radar { width: 72px; height: 72px; }
+  .hero h2 { font-size: 22px; }
+  .hero-value b { font-size: 26px; }
+}
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { animation: none !important; transition: none !important; }
 }

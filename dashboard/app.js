@@ -43,6 +43,19 @@
     }
     return CATEGORY_MULTIPLES[CATEGORY_MULTIPLES.length - 1];
   }
+  // One muted colour per category family, for the dot in the table. Calm tones only.
+  var CAT_COLORS = [
+    ['risk curator', '#8a6d1b'], ['capital allocator', '#8a6d1b'], ['curator', '#8a6d1b'],
+    ['dex', '#0e7a5f'], ['perpetual', '#a04a6e'], ['derivative', '#a04a6e'],
+    ['lend', '#3a6ea5'], ['cdp', '#3a6ea5'], ['collateral', '#3a6ea5'],
+    ['rwa', '#7a5ea8'], ['yield', '#b0703a'], ['leveraged farm', '#b0703a'],
+    ['staking', '#5a7d8a'], ['restak', '#5a7d8a'], ['bridge', '#8a8a8a']
+  ];
+  function catColor(c) {
+    var s = (c || '').toLowerCase();
+    for (var i = 0; i < CAT_COLORS.length; i++) if (s.indexOf(CAT_COLORS[i][0]) !== -1) return CAT_COLORS[i][1];
+    return '#67716a';
+  }
   function ageDays(asOf, listedAt) {
     if (!listedAt) return null;
     var a = Date.parse(asOf + 'T00:00:00Z'), b = Date.parse(listedAt + 'T00:00:00Z');
@@ -239,8 +252,22 @@
     var ms = el('input', { type: 'range', min: '0.5', max: '2', step: '0.05', value: String(state.multipleScale), 'aria-label': 'Category multiple scale' });
     var gwOut = el('output', { text: state.growthWeight.toFixed(2) });
     var msOut = el('output', { text: '×' + state.multipleScale.toFixed(2) });
-    gw.addEventListener('input', function () { state.growthWeight = parseFloat(gw.value); gwOut.textContent = state.growthWeight.toFixed(2); writeHash(); render(); });
-    ms.addEventListener('input', function () { state.multipleScale = parseFloat(ms.value); msOut.textContent = '×' + state.multipleScale.toFixed(2); writeHash(); render(); });
+    var formula = el('p', { class: 'formula', text: 'implied = TVL × category multiple × (1 + growth × ' + state.growthWeight.toFixed(2) + ') × maturity × chains' });
+    var note = el('p', { class: 'note', text: isSandboxed()
+      ? 'Sandbox on: the board below is re-ranked with your settings. The submitted board uses growth weight 0.50 and multiples ×1.00.'
+      : 'Drag a slider and the board re-ranks live. The submitted board uses growth weight 0.50 and multiples ×1.00.' });
+    // Keeps the sandbox readouts in step while a slider is dragged. The panel itself is never
+    // rebuilt mid-drag, so the drag survives; only the board section is re-ranked.
+    function syncSandbox() {
+      gwOut.textContent = state.growthWeight.toFixed(2);
+      msOut.textContent = '×' + state.multipleScale.toFixed(2);
+      formula.textContent = 'implied = TVL × category multiple × (1 + growth × ' + state.growthWeight.toFixed(2) + ') × maturity × chains';
+      note.textContent = isSandboxed()
+        ? 'Sandbox on: the board below is re-ranked with your settings. The submitted board uses growth weight 0.50 and multiples ×1.00.'
+        : 'Drag a slider and the board re-ranks live. The submitted board uses growth weight 0.50 and multiples ×1.00.';
+    }
+    gw.addEventListener('input', function () { state.growthWeight = parseFloat(gw.value); syncSandbox(); writeHash(); refreshBoard(); });
+    ms.addEventListener('input', function () { state.multipleScale = parseFloat(ms.value); syncSandbox(); writeHash(); refreshBoard(); });
     var reset = el('button', {
       type: 'button', class: 'button', text: 'Reset to the submitted model',
       onclick: function () { state.growthWeight = MODEL.growth_weight; state.multipleScale = MODEL.multiple_scale; writeHash(); render(); }
@@ -248,7 +275,7 @@
     return el('section', { class: 'panel', 'aria-label': 'How the value is worked out' },
       el('h2', { text: 'How the value is worked out' }),
       el('p', { class: 'sub', text: 'Every number on this page comes from the snapshot alone. No protocol name is ever special-cased: the same formula scores every row, and the sandbox below re-runs it live.' }),
-      el('p', { class: 'formula', text: 'implied = TVL × category multiple × (1 + growth × 0.50) × maturity × chains' }),
+      formula,
       el('table', { class: 'mult-table' },
         el('thead', null, el('tr', null, el('th', { text: 'Category' }), el('th', { text: 'Why this multiple' }), el('th', { text: 'Multiple' }))),
         el('tbody', null, rows)),
@@ -257,9 +284,7 @@
         el('div', null, el('label', null, ['Category multiples ', msOut]), ms),
         el('div', null, el('label', { text: ' ' }), reset)
       ]),
-      el('p', { class: 'note', text: isSandboxed()
-        ? 'Sandbox on: the board below is re-ranked with your settings. The submitted board uses growth weight 0.50 and multiples ×1.00.'
-        : 'Drag a slider and the board re-ranks live. The submitted board uses growth weight 0.50 and multiples ×1.00.' })
+      note
     );
   }
 
@@ -267,15 +292,15 @@
     var categories = Array.from(new Set(DATA.rows.map(function (r) { return r.category || 'Other'; }))).sort();
     var chains = Array.from(new Set(DATA.rows.reduce(function (acc, r) { return acc.concat(r.chains || []); }, []))).sort();
     var search = el('input', { type: 'search', placeholder: 'Search a protocol…', value: state.q, 'aria-label': 'Search protocols' });
-    search.addEventListener('input', function () { state.q = search.value; writeHash(); render(); });
-    var cat = el('select', { 'aria-label': 'Filter by category' },
-      el('option', { value: 'all', text: 'All categories' }),
-      categories.map(function (c) { return el('option', { value: c, text: c, selected: c === state.category ? 'selected' : null }); }));
-    cat.addEventListener('change', function () { state.category = cat.value; writeHash(); render(); });
-    var ch = el('select', { 'aria-label': 'Filter by chain' },
-      el('option', { value: 'all', text: 'All chains' }),
-      chains.map(function (c) { return el('option', { value: c, text: c, selected: c === state.chain ? 'selected' : null }); }));
-    ch.addEventListener('change', function () { state.chain = ch.value; writeHash(); render(); });
+    search.addEventListener('input', function () { state.q = search.value; writeHash(); refreshBoard(); });
+    var cat = customSelect('Filter by category',
+      [{ value: 'all', label: 'All categories' }].concat(categories.map(function (c) { return { value: c, label: c }; })),
+      function () { return state.category; },
+      function (v) { state.category = v; writeHash(); render(); });
+    var ch = customSelect('Filter by chain',
+      [{ value: 'all', label: 'All chains' }].concat(chains.map(function (c) { return { value: c, label: c }; })),
+      function () { return state.chain; },
+      function (v) { state.chain = v; writeHash(); render(); });
     var wl = el('input', { type: 'checkbox', checked: state.watchlistOnly ? 'checked' : null, 'aria-label': 'Watchlist only' });
     wl.addEventListener('change', function () { state.watchlistOnly = wl.checked; writeHash(); render(); });
     var pre = el('button', { type: 'button', 'aria-pressed': state.tab === 'pre-token' ? 'true' : 'false', text: 'Pre-token', onclick: function () { state.tab = 'pre-token'; writeHash(); render(); } });
@@ -285,6 +310,103 @@
       el('label', { class: 'check' }, [wl, ' Watchlist only']),
       el('div', { class: 'tabs', role: 'group', 'aria-label': 'Board or live tokens' }, [el('span', { class: 'pill', 'aria-hidden': 'true' }), pre, live])
     ]);
+  }
+
+  // The top-8 strip, pump.fun style: the submitted ranking's own leaders, scrolling slowly.
+  function ticker() {
+    var top = DATA.rows.slice().sort(function (a, b) { return a.rank - b.rank; }).slice(0, 8);
+    var items = top.map(function (r) {
+      var v = impliedOf(r, MODEL);
+      var cls = r.change_7d === null ? '' : (r.change_7d >= 0 ? 'pos' : 'neg');
+      return el('span', { class: 'tick' }, [
+        el('b', { text: r.name }), ' ',
+        el('span', { class: 'num', text: fmtUsd(v.implied) }), ' ',
+        el('span', { class: 'num ' + cls, text: fmtPct(r.change_7d) })
+      ]);
+    });
+    var track = el('div', { class: 'ticker-track' }, items);
+    items.forEach(function (it) { track.appendChild(it.cloneNode(true)); });
+    return el('div', { class: 'ticker', 'aria-label': 'Top 8 protocols by implied value' }, track);
+  }
+
+  // The one spotlight: the current #1 of whatever the board shows (filters and sandbox apply).
+  function heroCard() {
+    var list = sortedRows(visibleRows());
+    if (!list.length) return null;
+    var x = list[0];
+    var r = x.row;
+    var v = impliedOf(r, liveModel());
+    return el('section', {
+      class: 'hero', tabindex: '0', role: 'button',
+      'aria-label': 'Top pick: ' + r.name + ', implied value ' + fmtUsd(v.implied) + '. Open the detail view.',
+      onclick: function () { state.selected = r.slug; writeHash(); render(); },
+      onkeydown: function (e) { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); state.selected = r.slug; writeHash(); render(); } }
+    }, [
+      el('div', { class: 'hero-main' }, [
+        el('p', { class: 'hero-tag', text: 'Top pick · Rank 1' + (watchSet[r.slug] ? ' · Watchlist' : '') }),
+        el('h2', { text: r.name }),
+        el('p', { class: 'hero-sub', text: (r.category || 'A protocol') + ' · ' + chainSummary(r.chains) + ' · ' + fmtAge(r.age_days) + ' with no token' }),
+        el('div', { class: 'hero-value' }, [el('b', { class: 'num', text: fmtUsd(v.implied) }), el('span', { text: 'implied value' })]),
+        el('p', { class: 'hero-meta', text: 'TVL ' + fmtUsd(r.tvl_usd) + ' · 7d ' + fmtPct(r.change_7d) + ' · click for the breakdown and the farm plan' })
+      ]),
+      el('div', { class: 'radar', 'aria-hidden': 'true' })
+    ]);
+  }
+
+  // ---- custom dropdown (the native <select> list is the OS's, not the page's) -------------
+  var openSelect = null;
+  function closeSelect() { if (openSelect) { openSelect.close(); openSelect = null; } }
+  function customSelect(label, options, getCurrent, onPick) {
+    var root = el('div', { class: 'select' });
+    var labelSpan = el('span', { text: '' });
+    var btn = el('button', { type: 'button', class: 'select-btn', 'aria-haspopup': 'listbox', 'aria-expanded': 'false', 'aria-label': label },
+      [labelSpan, el('span', { class: 'chev', 'aria-hidden': 'true' })]);
+    var list = el('div', { class: 'select-list', role: 'listbox', 'aria-label': label });
+    list.hidden = true;
+    var optionBtns = options.map(function (opt) {
+      var b = el('button', { type: 'button', class: 'select-opt', role: 'option', 'aria-selected': 'false', text: opt.label });
+      b.addEventListener('click', function () { pick(opt.value); });
+      b.addEventListener('keydown', function (e) {
+        var idx = optionBtns.indexOf(b);
+        if (e.key === 'ArrowDown') { e.preventDefault(); focusOpt(Math.min(optionBtns.length - 1, idx + 1)); }
+        else if (e.key === 'ArrowUp') { e.preventDefault(); focusOpt(Math.max(0, idx - 1)); }
+        else if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); pick(opt.value); }
+        else if (e.key === 'Escape') { e.preventDefault(); close(); btn.focus(); }
+      });
+      list.appendChild(b);
+      return b;
+    });
+    function focusOpt(i) { optionBtns[i].focus(); }
+    function sync() {
+      var cur = getCurrent();
+      var found = null;
+      options.forEach(function (o) { if (o.value === cur) found = o; });
+      labelSpan.textContent = (found || options[0]).label;
+      optionBtns.forEach(function (b, i) { b.setAttribute('aria-selected', options[i].value === cur ? 'true' : 'false'); });
+    }
+    function open() {
+      closeSelect();
+      list.hidden = false;
+      btn.setAttribute('aria-expanded', 'true');
+      root.classList.add('open');
+      openSelect = { root: root, close: close };
+    }
+    function close() {
+      list.hidden = true;
+      btn.setAttribute('aria-expanded', 'false');
+      root.classList.remove('open');
+      if (openSelect && openSelect.root === root) openSelect = null;
+    }
+    function pick(value) { close(); onPick(value); }
+    btn.addEventListener('click', function () { if (list.hidden) open(); else close(); });
+    btn.addEventListener('keydown', function (e) {
+      if (e.key === 'ArrowDown' || e.key === 'Enter' || e.key === ' ') { e.preventDefault(); open(); focusOpt(0); }
+      else if (e.key === 'Escape') { close(); }
+    });
+    sync();
+    root.appendChild(btn);
+    root.appendChild(list);
+    return root;
   }
 
   function sortHeader(key, label) {
@@ -297,10 +419,13 @@
   function boardTable() {
     var list = sortedRows(visibleRows());
     var shown = list.slice(0, 60);
+    var maxImplied = 0;
+    list.forEach(function (x) { if (x.live.implied > maxImplied) maxImplied = x.live.implied; });
     var rows = shown.map(function (x, i) {
       var r = x.row;
       var growthCls = r.change_7d === null ? '' : (r.change_7d >= 0 ? 'pos' : 'neg');
       return el('tr', {
+        class: i === 0 ? 'top' : null,
         style: 'animation-delay: ' + Math.min(i, 14) * 14 + 'ms',
         onclick: function () { state.selected = r.slug; writeHash(); render(); },
         tabindex: '0', onkeydown: function (e) { if (e.key === 'Enter') { state.selected = r.slug; writeHash(); render(); } }
@@ -311,12 +436,15 @@
           watchSet[r.slug] ? el('span', { class: 'tag', text: 'Watchlist' }) : null,
           el('div', { class: 'sub', text: r.slug })
         ]),
-        el('td', { text: r.category || '—' }),
+        el('td', null, [el('span', { class: 'cat-dot', style: 'background:' + catColor(r.category) }), ' ' + (r.category || '—')]),
         el('td', { text: (r.chains || []).slice(0, 2).join(', ') + ((r.chains || []).length > 2 ? ' +' + ((r.chains || []).length - 2) : '') }),
         el('td', { class: 'tvl num', text: fmtUsd(r.tvl_usd) }),
         el('td', { class: 'growth num ' + growthCls, text: fmtPct(r.change_7d) }),
         el('td', { class: 'age num', text: fmtAge(r.age_days) }),
-        el('td', { class: 'value num', text: fmtUsd(x.live.implied) }));
+        el('td', { class: 'value num' }, [
+          el('span', { text: fmtUsd(x.live.implied) }),
+          el('span', { class: 'vbar', 'aria-hidden': 'true' }, el('i', { style: 'width:' + (maxImplied ? Math.round(x.live.implied / maxImplied * 100) : 0) + '%' }))
+        ]));
     });
     var table = el('table', { class: 'board' },
       el('thead', null, el('tr', null, [
@@ -343,15 +471,20 @@
   }
 
   function liveTable() {
+    var maxMcap = 0;
+    DATA.live.forEach(function (p) { if (p.mcap_usd > maxMcap) maxMcap = p.mcap_usd; });
     var rows = DATA.live.map(function (p, i) {
       var growthCls = p.change_7d === null ? '' : (p.change_7d >= 0 ? 'pos' : 'neg');
       return el('tr', { style: 'animation-delay: ' + Math.min(i, 14) * 14 + 'ms' },
         el('td', { class: 'name', text: p.name }),
-        el('td', { text: p.category || '—' }),
+        el('td', null, [el('span', { class: 'cat-dot', style: 'background:' + catColor(p.category) }), ' ' + (p.category || '—')]),
         el('td', { text: (p.chains || []).slice(0, 2).join(', ') }),
         el('td', { class: 'tvl num', text: fmtUsd(p.tvl_usd) }),
         el('td', { class: 'growth num ' + growthCls, text: fmtPct(p.change_7d) }),
-        el('td', { class: 'value num', text: fmtUsd(p.mcap_usd) }));
+        el('td', { class: 'value num' }, [
+          el('span', { text: fmtUsd(p.mcap_usd) }),
+          el('span', { class: 'vbar', 'aria-hidden': 'true' }, el('i', { style: 'width:' + (maxMcap ? Math.round(p.mcap_usd / maxMcap * 100) : 0) + '%' }))
+        ]));
     });
     return el('div', null, [
       el('p', { class: 'sub', text: 'These protocols already have a token that trades, so the board shows the market\u2019s own value — never a model\u2019s guess — and keeps them out of the ranking.' }),
@@ -432,6 +565,25 @@
     ]);
   }
 
+  // Re-ranks only the board section, leaving the controls and the sandbox untouched.
+  // Continuous inputs (search typing, slider drags) use this: a full render would destroy
+  // the control mid-interaction — a drag would die after its first tick, and typing would
+  // lose focus after its first character.
+  function refreshBoard() {
+    var section = document.getElementById('boardSection');
+    if (section) {
+      while (section.firstChild) section.removeChild(section.firstChild);
+      section.appendChild(state.tab === 'live' ? liveTable() : boardTable());
+    }
+    // The hero spotlights the current #1, so it moves when a drag re-ranks the board.
+    var hero = document.getElementById('heroSlot');
+    if (hero) {
+      while (hero.firstChild) hero.removeChild(hero.firstChild);
+      var h = heroCard();
+      if (h) hero.appendChild(h);
+    }
+  }
+
   var lastView = null;
   function render() {
     var root = document.getElementById('board');
@@ -446,9 +598,11 @@
     if (state.selected) {
       shell.appendChild(detailView());
     } else {
+      shell.appendChild(ticker());
+      shell.appendChild(el('div', { id: 'heroSlot' }, heroCard()));
       shell.appendChild(modelPanel());
       shell.appendChild(controls());
-      shell.appendChild(state.tab === 'live' ? liveTable() : boardTable());
+      shell.appendChild(el('div', { id: 'boardSection' }, state.tab === 'live' ? liveTable() : boardTable()));
     }
     shell.appendChild(footer());
     root.appendChild(shell);
@@ -473,6 +627,9 @@
 
   window.addEventListener('hashchange', function () { readHash(); render(); });
   window.addEventListener('resize', function () { positionPill(false); });
+  document.addEventListener('click', function (e) {
+    if (openSelect && !openSelect.root.contains(e.target)) closeSelect();
+  });
   readHash();
   render();
   // The model, exposed so the page's own numbers can be checked against the board.
