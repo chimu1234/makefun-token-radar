@@ -675,6 +675,44 @@
   document.addEventListener('click', function (e) {
     if (openSelect && !openSelect.root.contains(e.target)) closeSelect();
   });
+
+  // Cursor-follow light + card spotlight: a soft glow sits where the mouse is, and
+  // every card, stat and table row lights up at the pointer's exact spot. The
+  // page-wide glow is throttled to one update per frame.
+  var glowPending = false, glowX = -600, glowY = -600;
+  document.addEventListener('mousemove', function (e) {
+    glowX = e.clientX; glowY = e.clientY;
+    if (!glowPending) {
+      glowPending = true;
+      requestAnimationFrame(function () {
+        glowPending = false;
+        document.documentElement.style.setProperty('--gx', glowX + 'px');
+        document.documentElement.style.setProperty('--gy', glowY + 'px');
+      });
+    }
+    var t = e.target.closest ? e.target.closest('.panel, .hero, .fact, .stat, .board tbody tr') : null;
+    if (t) {
+      var r = t.getBoundingClientRect();
+      t.style.setProperty('--mx', (e.clientX - r.left) + 'px');
+      t.style.setProperty('--my', (e.clientY - r.top) + 'px');
+    }
+  });
+
+  // Click ripple: a ring spreads from the exact point of the tap, on every button,
+  // link, table row, card and control. Skipped when reduced motion is on.
+  var reduceMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+  document.addEventListener('pointerdown', function (e) {
+    if (reduceMotion) return;
+    var t = e.target.closest ? e.target.closest('button, a, .board tbody tr, .hero, .select-opt, input') : null;
+    if (!t) return;
+    var rip = document.createElement('span');
+    rip.className = 'ripple';
+    rip.style.left = e.clientX + 'px';
+    rip.style.top = e.clientY + 'px';
+    document.body.appendChild(rip);
+    setTimeout(function () { rip.remove(); }, 600);
+  });
+
   readHash();
   render();
   // The model, exposed so the page's own numbers can be checked against the board.
