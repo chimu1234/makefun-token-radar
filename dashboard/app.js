@@ -162,7 +162,8 @@
     if (state.growthWeight !== MODEL.growth_weight) parts.push('gw=' + state.growthWeight);
     if (state.multipleScale !== MODEL.multiple_scale) parts.push('ms=' + state.multipleScale);
     var next = parts.length ? '#' + parts.join('&') : '#';
-    if (location.hash !== next) history.replaceState(null, '', next);
+    // Sandboxed embeds (chat previews) can refuse history edits: never let that block the render.
+    try { if (location.hash !== next) history.replaceState(null, '', next); } catch (e) { /* hash stays; the view still renders */ }
   }
 
   function liveModel() {
@@ -282,7 +283,7 @@
     return el('div', { class: 'controls' }, [
       search, cat, ch,
       el('label', { class: 'check' }, [wl, ' Watchlist only']),
-      el('div', { class: 'tabs', role: 'group', 'aria-label': 'Board or live tokens' }, [pre, live])
+      el('div', { class: 'tabs', role: 'group', 'aria-label': 'Board or live tokens' }, [el('span', { class: 'pill', 'aria-hidden': 'true' }), pre, live])
     ]);
   }
 
@@ -300,6 +301,7 @@
       var r = x.row;
       var growthCls = r.change_7d === null ? '' : (r.change_7d >= 0 ? 'pos' : 'neg');
       return el('tr', {
+        style: 'animation-delay: ' + Math.min(i, 14) * 14 + 'ms',
         onclick: function () { state.selected = r.slug; writeHash(); render(); },
         tabindex: '0', onkeydown: function (e) { if (e.key === 'Enter') { state.selected = r.slug; writeHash(); render(); } }
       },
@@ -341,9 +343,9 @@
   }
 
   function liveTable() {
-    var rows = DATA.live.map(function (p) {
+    var rows = DATA.live.map(function (p, i) {
       var growthCls = p.change_7d === null ? '' : (p.change_7d >= 0 ? 'pos' : 'neg');
-      return el('tr', null,
+      return el('tr', { style: 'animation-delay: ' + Math.min(i, 14) * 14 + 'ms' },
         el('td', { class: 'name', text: p.name }),
         el('td', { text: p.category || '—' }),
         el('td', { text: (p.chains || []).slice(0, 2).join(', ') }),
@@ -430,11 +432,16 @@
     ]);
   }
 
+  var lastView = null;
   function render() {
     var root = document.getElementById('board');
     root.setAttribute('aria-busy', 'false');
     while (root.firstChild) root.removeChild(root.firstChild);
-    var shell = el('div', { class: 'shell' });
+    // Entrance motion plays only when the view itself changes (tab / detail / first load).
+    var viewKey = (state.selected || '') + '|' + state.tab;
+    var viewChanged = viewKey !== lastView;
+    lastView = viewKey;
+    var shell = el('div', { class: viewChanged ? 'shell view-change' : 'shell' });
     shell.appendChild(header());
     if (state.selected) {
       shell.appendChild(detailView());
@@ -445,9 +452,27 @@
     }
     shell.appendChild(footer());
     root.appendChild(shell);
+    positionPill(viewChanged);
+  }
+
+  // Slides the tab pill under the active tab. Animated only on a view change (placed in the
+  // next frame, so the transition runs); on same-view re-renders it is set at once, still.
+  function positionPill(animate) {
+    var tabs = document.querySelector('.tabs');
+    if (!tabs) return;
+    var active = tabs.querySelector('button[aria-pressed="true"]');
+    var pill = tabs.querySelector('.pill');
+    if (!active || !pill) return;
+    var place = function () {
+      pill.style.width = active.offsetWidth + 'px';
+      pill.style.transform = 'translateX(' + active.offsetLeft + 'px)';
+    };
+    if (animate) requestAnimationFrame(place);
+    else place();
   }
 
   window.addEventListener('hashchange', function () { readHash(); render(); });
+  window.addEventListener('resize', function () { positionPill(false); });
   readHash();
   render();
   // The model, exposed so the page's own numbers can be checked against the board.

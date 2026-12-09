@@ -33,7 +33,7 @@ html { color-scheme: light; scrollbar-color: var(--border) transparent; }
 html, body { overflow-x: clip; }
 body {
   margin: 0;
-  background: var(--canvas);
+  background: radial-gradient(960px 340px at 50% -90px, #e9f1ec 0%, rgba(233,241,236,0) 62%), var(--canvas);
   color: var(--ink);
   font: 400 15px/1.55 var(--font-body);
   text-wrap: pretty;
@@ -75,7 +75,9 @@ a { color: var(--accent); }
 .panel {
   background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius-panel);
   padding: var(--step-5); margin-top: var(--step-5);
+  transition: box-shadow .25s ease;
 }
+.panel:hover { box-shadow: 0 8px 28px rgba(28,36,32,.07); }
 .panel h2 { margin-bottom: var(--step-2); }
 .panel .sub { color: var(--muted); max-width: 72ch; }
 .formula {
@@ -100,13 +102,21 @@ a { color: var(--accent); }
 .controls input[type="search"], .controls select {
   background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius-control);
   padding: 9px var(--step-3); min-height: 40px;
+  transition: border-color .15s ease, box-shadow .15s ease;
+}
+.controls input[type="search"]:focus-visible, .controls select:focus-visible {
+  border-color: var(--accent); box-shadow: 0 0 0 3px var(--accent-soft);
 }
 .controls input[type="search"] { flex: 1 1 220px; }
-.tabs { display: inline-flex; border: 1px solid var(--border); border-radius: var(--radius-control); overflow: hidden; }
+.tabs { display: inline-flex; position: relative; border: 1px solid var(--border); border-radius: var(--radius-control); overflow: hidden; }
+.tabs .pill { position: absolute; top: 3px; bottom: 3px; left: 0; width: 0; border-radius: 6px; background: var(--accent); transition: transform .25s cubic-bezier(.2,.7,.3,1), width .25s cubic-bezier(.2,.7,.3,1); }
 .tabs button {
-  background: var(--surface); border: 0; padding: 9px var(--step-4); font-weight: 600;
+  position: relative; z-index: 1; background: transparent; border: 0; padding: 9px var(--step-4); font-weight: 600;
+  color: var(--muted); transition: color .2s ease, transform .15s ease;
 }
-.tabs button[aria-pressed="true"] { background: var(--accent); color: var(--on-accent); }
+.tabs button:hover { color: var(--ink); }
+.tabs button[aria-pressed="true"] { color: var(--on-accent); }
+.tabs button:active { transform: scale(.96); }
 .check { display: inline-flex; align-items: center; gap: 6px; font-size: 14px; color: var(--muted); }
 .check input { accent-color: var(--accent); }
 
@@ -117,9 +127,9 @@ table.board { width: 100%; border-collapse: collapse; margin-top: var(--step-4);
 .board th .caret { display: inline-block; width: 0; height: 0; margin-left: 4px; vertical-align: middle; border-left: 4px solid transparent; border-right: 4px solid transparent; }
 .board th .caret.desc { border-top: 5px solid currentColor; }
 .board th .caret.asc { border-bottom: 5px solid currentColor; }
-.board tbody tr { cursor: pointer; }
+.board tbody tr { cursor: pointer; transition: background-color .15s ease, transform .15s ease; }
 @media (hover: hover) {
-  .board tbody tr:hover { background: var(--surface-soft); }
+  .board tbody tr:hover { background: var(--surface-soft); transform: translateY(-1px); }
   .board th .sort:hover { color: var(--ink); }
 }
 .board td.rank { font-family: var(--font-num); color: var(--muted); width: 52px; }
@@ -138,14 +148,17 @@ table.board { width: 100%; border-collapse: collapse; margin-top: var(--step-4);
 .button {
   background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius-control);
   padding: 9px var(--step-4); font-weight: 600;
+  transition: transform .15s ease, box-shadow .15s ease, background-color .15s ease;
 }
-.button:active, .tabs button:active { opacity: 0.8; }
+.button:hover { transform: translateY(-1px); box-shadow: 0 3px 10px rgba(28,36,32,.09); }
+.button:active { transform: scale(.97); }
 .button.primary { background: var(--accent); border-color: var(--accent); color: var(--on-accent); }
 
 .detail-head { display: flex; flex-wrap: wrap; gap: var(--step-4); align-items: baseline; justify-content: space-between; }
 .back { background: none; border: 0; color: var(--accent); font-weight: 600; padding: 0; margin-bottom: var(--step-3); }
 .facts { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: var(--step-2); margin-top: var(--step-4); }
-.fact { background: var(--surface-soft); border: 1px solid var(--border); border-radius: var(--radius-control); padding: var(--step-3); }
+.fact { background: var(--surface-soft); border: 1px solid var(--border); border-radius: var(--radius-control); padding: var(--step-3); transition: transform .2s ease, box-shadow .2s ease; }
+.fact:hover { transform: translateY(-2px); box-shadow: 0 4px 14px rgba(28,36,32,.07); }
 .fact b { display: block; font-size: 16px; font-weight: 650; margin-top: 2px; }
 .fact span { font-size: 12px; color: var(--muted); }
 .breakdown { margin-top: var(--step-4); }
@@ -174,4 +187,26 @@ footer p + p { margin-top: 6px; }
   h1 { font-size: 26px; }
   .break-row { grid-template-columns: 140px 1fr 76px; }
   .board th:nth-child(4), .board td:nth-child(4) { display: none; }
+}
+
+/* ---- motion: entrance plays only when the view itself changes (tab / detail / first
+   load). Typing, filtering, sorting and sandbox drags re-render the same view, so they
+   stay still instead of replaying. render() adds .view-change to .shell for that. ---- */
+@keyframes rise { from { opacity: 0; transform: translateY(8px); } }
+@keyframes rowIn { from { opacity: 0; transform: translateY(5px); } }
+@keyframes grow { from { width: 0; } }
+.shell.view-change > * { animation: rise .3s cubic-bezier(.2,.7,.3,1) both; }
+.shell.view-change > *:nth-child(2) { animation-delay: 50ms; }
+.shell.view-change > *:nth-child(3) { animation-delay: 100ms; }
+.shell.view-change > *:nth-child(4) { animation-delay: 150ms; }
+.shell.view-change .board tbody tr { animation: rowIn .32s ease both; }
+.shell.view-change .facts > * { animation: rise .3s cubic-bezier(.2,.7,.3,1) both; }
+.shell.view-change .facts > *:nth-child(2) { animation-delay: 40ms; }
+.shell.view-change .facts > *:nth-child(3) { animation-delay: 80ms; }
+.shell.view-change .facts > *:nth-child(4) { animation-delay: 120ms; }
+.shell.view-change .facts > *:nth-child(5) { animation-delay: 160ms; }
+.shell.view-change .facts > *:nth-child(6) { animation-delay: 200ms; }
+.shell.view-change .break-row .bar i { animation: grow .55s cubic-bezier(.2,.7,.3,1) both; }
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { animation: none !important; transition: none !important; }
 }
