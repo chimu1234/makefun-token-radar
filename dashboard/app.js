@@ -45,16 +45,16 @@
   }
   // One muted colour per category family, for the dot in the table. Calm tones only.
   var CAT_COLORS = [
-    ['risk curator', '#8a6d1b'], ['capital allocator', '#8a6d1b'], ['curator', '#8a6d1b'],
-    ['dex', '#0e7a5f'], ['perpetual', '#a04a6e'], ['derivative', '#a04a6e'],
-    ['lend', '#3a6ea5'], ['cdp', '#3a6ea5'], ['collateral', '#3a6ea5'],
-    ['rwa', '#7a5ea8'], ['yield', '#b0703a'], ['leveraged farm', '#b0703a'],
-    ['staking', '#5a7d8a'], ['restak', '#5a7d8a'], ['bridge', '#8a8a8a']
+    ['risk curator', '#c9a227'], ['capital allocator', '#c9a227'], ['curator', '#c9a227'],
+    ['dex', '#34c98e'], ['perpetual', '#d67ba0'], ['derivative', '#d67ba0'],
+    ['lend', '#6ea8d8'], ['cdp', '#6ea8d8'], ['collateral', '#6ea8d8'],
+    ['rwa', '#a78bda'], ['yield', '#d99a55'], ['leveraged farm', '#d99a55'],
+    ['staking', '#7fb3c0'], ['restak', '#7fb3c0'], ['bridge', '#a8a8a8']
   ];
   function catColor(c) {
     var s = (c || '').toLowerCase();
     for (var i = 0; i < CAT_COLORS.length; i++) if (s.indexOf(CAT_COLORS[i][0]) !== -1) return CAT_COLORS[i][1];
-    return '#67716a';
+    return '#8ba393';
   }
   function ageDays(asOf, listedAt) {
     if (!listedAt) return null;

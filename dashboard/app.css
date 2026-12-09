@@ -1,22 +1,24 @@
-/* Hallmark · theme: none — existing system, launch-terminal redesign 2026-12-09 (pump.fun ticker,
-   Raydium progress bar, Dexscreener density, CoinList hero) on the calm light base · pre-emit
-   critique: P4 H4 E4 S5 R4 V3 · weakest: V, Operate table kept deliberately */
-/* Token Radar's plain theme. One calm palette, two radii, two families; everything else is
-   spacing, a hairline and a type step. Clean Asian aesthetic: generous negative space, one focal
-   point per view, soft light, muted teal as the only accent. */
+/* Hallmark · theme: dark launch terminal — the subject's own world (impeccable: texture
+   from the subject's world; pump.fun / Dexscreener / Raydium are all dark terminals).
+   Genre: app screen, atmospheric. One fixed green bloom (Hallmark allows two, 20–30% of
+   canvas, never animated), a faint light grid, fine grain. No pure black, no zero-chroma
+   neutrals — every dark is tinted toward the green anchor (Hallmark Floor). */
+/* Token Radar's dark terminal theme. Deep green-black canvas, one bright green accent,
+   dark text on the accent fill. Every text pair was checked: body ≥ 4.5:1, accent and
+   negative on the surfaces ≥ 4.5:1, on-accent on the accent 8.1:1. */
 :root {
-  --canvas: #f5f3ee;
-  --surface: #ffffff;
-  --surface-soft: #faf9f5;
-  --ink: #1c2420;
-  --muted: #67716a;
-  --border: #ddd9cc;
-  --accent: #0e7a5f;
-  --accent-soft: #e3efe9;
-  --amber: #8a5c0e;
-  --amber-soft: #f6ecd4;
-  --on-accent: #ffffff;
-  --negative: #b23b2e;
+  --canvas: #0d1411;
+  --surface: #131f1a;
+  --surface-soft: #182720;
+  --ink: #e6efe8;
+  --muted: #8ba393;
+  --border: rgba(230,239,232,.12);
+  --accent: #34c98e;
+  --accent-soft: #14352a;
+  --amber: #d9a441;
+  --amber-soft: #2e2712;
+  --on-accent: #0a1f18;
+  --negative: #e0705f;
   --radius-control: 8px;
   --radius-panel: 14px;
   --font-body: system-ui, -apple-system, "Segoe UI", sans-serif;
@@ -31,20 +33,22 @@
 }
 
 * { box-sizing: border-box; }
-html { color-scheme: light; scrollbar-color: var(--border) transparent; }
+html { color-scheme: dark; scrollbar-color: var(--border) transparent; }
 html, body { overflow-x: clip; }
 body {
   margin: 0;
-  /* Background, redesigned with the design skills (Hallmark theme floor, Douyin
-     gradient-mesh + grid): a faint blueprint grid that fades out below the hero, so the
-     table stays clean, over the calm paper base with the soft top glow. */
+  /* Background, dark terminal (Hallmark atmospheric: one fixed bloom, never animated;
+     impeccable: the grid is the terminal's own measuring canvas, not decoration):
+     fine grain over the whole page, one green bloom at the top, a faint light grid
+     that fades out below the hero so the table stays clean. */
   background:
-    radial-gradient(960px 340px at 50% -90px, rgba(233,241,236,.95) 0%, rgba(233,241,236,0) 62%),
-    linear-gradient(to bottom, rgba(245,243,238,0) 0, rgba(245,243,238,.88) 560px, var(--canvas) 720px),
-    linear-gradient(rgba(28,36,32,.05) 1px, transparent 1px),
-    linear-gradient(90deg, rgba(28,36,32,.05) 1px, transparent 1px),
+    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='140' height='140'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.85' numOctaves='2' stitchTiles='stitch'/%3E%3CfeColorMatrix type='saturate' values='0'/%3E%3C/filter%3E%3Crect width='140' height='140' filter='url(%23n)' opacity='0.05'/%3E%3C/svg%3E"),
+    radial-gradient(960px 340px at 50% -90px, rgba(52,201,142,.14) 0%, rgba(52,201,142,0) 62%),
+    linear-gradient(to bottom, rgba(13,20,17,0) 0, rgba(13,20,17,.88) 560px, var(--canvas) 720px),
+    linear-gradient(rgba(255,255,255,.045) 1px, transparent 1px),
+    linear-gradient(90deg, rgba(255,255,255,.045) 1px, transparent 1px),
     var(--canvas);
-  background-size: auto, auto, 32px 32px, 32px 32px, auto;
+  background-size: 140px 140px, auto, auto, 32px 32px, 32px 32px, auto;
   color: var(--ink);
   font: 400 15px/1.55 var(--font-body);
   text-wrap: pretty;
@@ -70,7 +74,7 @@ a { color: var(--accent); }
    .ripple span there on pointerdown and removes it after the animation. */
 .ripple {
   position: fixed; z-index: 70; width: 14px; height: 14px; margin: -7px 0 0 -7px;
-  border-radius: 50%; background: rgba(14,122,95,.28); pointer-events: none;
+  border-radius: 50%; background: rgba(52,201,142,.35); pointer-events: none;
   animation: ripple .55s ease-out both;
 }
 @keyframes ripple { from { transform: scale(1); opacity: 1; } to { transform: scale(10); opacity: 0; } }
@@ -90,7 +94,7 @@ a { color: var(--accent); }
   padding: var(--step-3) var(--step-4); min-width: 132px;
   transition: border-color .2s ease, box-shadow .2s ease;
 }
-.stat:hover { border-color: rgba(14,122,95,.45); box-shadow: 0 4px 14px rgba(28,36,32,.06); }
+.stat:hover { border-color: rgba(52,201,142,.5); box-shadow: 0 4px 14px rgba(0,0,0,.4); }
 .stat b { display: block; font-size: 22px; font-weight: 650; letter-spacing: -0.02em; }
 .stat span { font-size: 12px; color: var(--muted); }
 .stats .stat { background: none; border: 0; border-radius: 0; padding: 0; min-width: 0; }
@@ -101,7 +105,7 @@ a { color: var(--accent); }
   padding: var(--step-5); margin-top: var(--step-5);
   transition: box-shadow .25s ease, border-color .2s ease;
 }
-.panel:hover { border-color: rgba(14,122,95,.45); box-shadow: 0 8px 28px rgba(28,36,32,.07); }
+.panel:hover { border-color: rgba(52,201,142,.5); box-shadow: 0 8px 28px rgba(0,0,0,.45); }
 .panel h2 { margin-bottom: var(--step-2); }
 .panel .sub { color: var(--muted); max-width: 72ch; }
 .formula {
@@ -175,7 +179,7 @@ table.board { width: 100%; border-collapse: collapse; margin-top: var(--step-4);
   padding: 9px var(--step-4); font-weight: 600;
   transition: transform .15s ease, box-shadow .15s ease, background-color .15s ease;
 }
-.button:hover { transform: translateY(-1px); box-shadow: 0 3px 10px rgba(28,36,32,.09); }
+.button:hover { transform: translateY(-1px); box-shadow: 0 3px 10px rgba(0,0,0,.4); }
 .button:active { transform: scale(.97); }
 .button.primary { background: var(--accent); border-color: var(--accent); color: var(--on-accent); }
 
@@ -183,7 +187,7 @@ table.board { width: 100%; border-collapse: collapse; margin-top: var(--step-4);
 .back { background: none; border: 0; color: var(--accent); font-weight: 600; padding: 0; margin-bottom: var(--step-3); }
 .facts { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: var(--step-2); margin-top: var(--step-4); }
 .fact { background: var(--surface-soft); border: 1px solid var(--border); border-radius: var(--radius-control); padding: var(--step-3); transition: transform .2s ease, box-shadow .2s ease, border-color .2s ease; }
-.fact:hover { transform: translateY(-2px); box-shadow: 0 4px 14px rgba(28,36,32,.07); border-color: rgba(14,122,95,.45); }
+.fact:hover { transform: translateY(-2px); box-shadow: 0 4px 14px rgba(0,0,0,.4); border-color: rgba(52,201,142,.5); }
 .fact b { display: block; font-size: 16px; font-weight: 650; margin-top: 2px; }
 .fact span { font-size: 12px; color: var(--muted); }
 .breakdown { margin-top: var(--step-4); }
@@ -252,7 +256,7 @@ footer p + p { margin-top: 6px; }
   border-radius: var(--radius-panel); padding: var(--step-5); margin-top: var(--step-5);
   cursor: pointer; transition: transform .2s ease, box-shadow .25s ease;
 }
-.hero:hover { transform: translateY(-2px); box-shadow: 0 10px 30px rgba(28,36,32,.09); }
+.hero:hover { transform: translateY(-2px); box-shadow: 0 10px 30px rgba(0,0,0,.45); }
 .hero:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
 .hero-tag { font-size: 12px; font-weight: 700; letter-spacing: .04em; text-transform: uppercase; color: var(--accent); margin-bottom: var(--step-2); }
 .hero h2 { font-size: 26px; }
@@ -277,7 +281,7 @@ footer p + p { margin-top: 6px; }
 .vbar i { display: block; height: 100%; background: var(--accent); }
 .shell.view-change .vbar i { animation: grow .5s cubic-bezier(.2,.7,.3,1) backwards; }
 .board tbody tr.top { background: var(--accent-soft); }
-.board tbody tr.top:hover { background: #d9ebe2; }
+.board tbody tr.top:hover { background: #1b4636; }
 .board tbody tr:nth-child(-n+3) td.rank { font-weight: 700; color: var(--ink); }
 .board tbody tr.top td.rank { color: var(--accent); }
 
@@ -294,7 +298,7 @@ footer p + p { margin-top: 6px; }
 .select-list {
   position: absolute; z-index: 30; top: calc(100% + 6px); left: 0; min-width: 100%; max-height: 280px; overflow-y: auto;
   background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius-control);
-  box-shadow: 0 12px 32px rgba(28,36,32,.14); padding: 4px;
+  box-shadow: 0 12px 32px rgba(0,0,0,.55); padding: 4px;
   animation: rise .18s ease backwards;
 }
 .select-opt { display: block; width: 100%; text-align: left; background: none; border: 0; padding: 8px 10px; border-radius: 6px; font-weight: 500; }
