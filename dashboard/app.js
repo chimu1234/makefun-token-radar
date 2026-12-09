@@ -374,7 +374,7 @@
         el('p', { class: 'hero-meta', text: 'TVL ' + fmtUsd(r.tvl_usd) + ' · 7d ' + fmtPct(r.change_7d) + ' · click for the breakdown and the farm plan' })
       ]),
       el('div', { class: 'mini', 'aria-hidden': 'true' }, [
-        el('p', { class: 'mini-label', text: 'Top 5 by implied value' })
+        el('p', { class: 'mini-label', text: 'Strongest signals' })
       ].concat(top5.map(function (y, i) {
         var iv = impliedOf(y.row, m).implied;
         return el('div', { class: 'mini-row' + (i === 0 ? ' top' : '') }, [

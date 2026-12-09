@@ -1,14 +1,7 @@
-/* Hallmark · theme: warm paper terminal — the subject's own world (impeccable: texture
-   from the subject's world; a trading terminal printed on paper). Genre: app screen,
-   calm. One soft green wash at the top, a faint dark grid that fades out below the
-   hero, fine grain. No pure white, no zero-chroma neutrals — every light is tinted
-   warm, every dark toward the green anchor (Hallmark Floor). */
-/* Token Radar's light paper theme. Warm paper canvas, dark green ink, one deep green
-   accent, white text on the accent fill. Every text pair was checked: body ≥ 4.5:1,
-   accent and negative on the surfaces ≥ 4.5:1, white on the accent ≥ 4.5:1.
-   Why light: the dark terminal rendered unreadable in the chat preview on the user's
-   screen — light text on near-black was crushed to invisible, in the model table and
-   in the board rows alike. Dark ink on warm paper is robust in any viewing condition. */
+/* Warm paper terminal: a trading terminal printed on paper. Warm paper, dark green
+   ink, one deep green accent, white on the accent fill. All text pairs ≥ 4.5:1.
+   Light because the dark terminal rendered unreadable in the chat preview — light
+   text on near-black was crushed to invisible. Dark ink on paper is robust anywhere. */
 :root {
   --canvas: #f5f2e9;
   --surface: #fffdf6;
@@ -99,7 +92,7 @@ a { color: var(--accent); }
 }
 .stat:hover { border-color: rgba(11,110,70,.45); box-shadow: 0 4px 14px rgba(22,33,27,.14); }
 .stat b { display: block; font-size: 22px; font-weight: 650; letter-spacing: -0.02em; }
-.stat span { font-size: 12px; color: var(--muted); }
+.stat span { font-size: 13px; color: var(--muted); }
 .stats .stat { background: none; border: 0; border-radius: 0; padding: 0; min-width: 0; }
 
 .panel {
@@ -159,7 +152,7 @@ table.board { width: 100%; border-collapse: collapse; margin-top: var(--step-4);
    of letting the page (overflow-x: clip) cut the last column off where no one can reach it. */
 #boardSection { overflow-x: auto; }
 .board th, .board td { text-align: left; padding: 10px 10px 10px 0; border-bottom: 1px solid var(--border); vertical-align: top; }
-.board th { color: var(--muted); font-size: 12px; font-weight: 600; }
+.board th { color: var(--muted); font-size: 13px; font-weight: 600; }
 .board th .sort { background: none; border: 0; padding: 0; font: inherit; color: inherit; }
 .board th .caret { display: inline-block; width: 0; height: 0; margin-left: 4px; vertical-align: middle; border-left: 4px solid transparent; border-right: 4px solid transparent; }
 .board th .caret.desc { border-top: 5px solid currentColor; }
@@ -231,13 +224,10 @@ footer p + p { margin-top: 6px; }
   .board:not(.live) th:nth-child(4), .board:not(.live) td:nth-child(4) { display: none; }
 }
 
-/* ---- motion: entrance plays only when the view itself changes (tab / detail / first
-   load). Typing, filtering, sorting and sandbox drags only refresh the board section
-   (refreshBoard), never the shell — so the ticker, the controls and the rest of the page
-   stay exactly where they are instead of replaying. render() adds .view-change to .shell for that.
-   The entrance slides but never fades: the old `from { opacity: 0 }` left the model
-   panel at opacity 0 on load, so the formula and the multiples table read as invisible
-   in the chat preview. Text is never hidden by an animation (歸藏: readability first). ---- */
+/* Motion: entrance plays only when the view itself changes (tab / detail / first load).
+   Typing, filtering, sorting and sandbox drags only refresh the board (refreshBoard).
+   The entrance slides but never fades — the old `from { opacity: 0 }` left the model
+   panel invisible on load in the chat preview. Text is never hidden by an animation. */
 @keyframes rise { from { transform: translateY(8px); } }
 @keyframes rowIn { from { transform: translateY(5px); } }
 @keyframes grow { from { width: 0; } }
@@ -263,7 +253,7 @@ footer p + p { margin-top: 6px; }
 }
 .ticker-track { display: inline-flex; white-space: nowrap; animation: tick 36s linear infinite; will-change: transform; }
 .ticker:hover .ticker-track { animation-play-state: paused; }
-.tick { padding-right: 36px; font-size: 13.5px; color: var(--muted); }
+.tick { padding-right: 36px; font-size: 14px; color: var(--muted); }
 .tick b { color: var(--ink); font-weight: 650; }
 
 .hero {
@@ -298,11 +288,11 @@ footer p + p { margin-top: 6px; }
 .hero-meta { font-size: 13px; color: var(--muted); margin-top: 6px; }
 .mini { flex: none; width: 240px; display: grid; gap: 7px; }
 .mini-label { font-size: 11px; font-weight: 700; letter-spacing: .05em; text-transform: uppercase; color: var(--muted); }
-.mini-row { display: grid; grid-template-columns: 92px 1fr 62px; align-items: center; gap: 8px; font-size: 12px; }
+.mini-row { display: grid; grid-template-columns: 92px 1fr 62px; align-items: center; gap: 8px; font-size: 13px; }
 .mini-name { color: var(--muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .mini-row.top .mini-name { color: var(--ink); font-weight: 700; }
 .mini-bar { height: 6px; background: var(--surface-soft); border: 1px solid var(--border); border-radius: 999px; overflow: hidden; }
-.mini-bar i { display: block; height: 100%; background: var(--accent); opacity: .55; }
+.mini-bar i { display: block; height: 100%; background: repeating-linear-gradient(90deg, var(--accent) 0 7px, transparent 7px 10px); opacity: .55; }
 .mini-row.top .mini-bar i { opacity: 1; }
 .mini-val { text-align: right; }
 .shell.view-change .mini-bar i { animation: grow .5s cubic-bezier(.2,.7,.3,1) backwards; }
